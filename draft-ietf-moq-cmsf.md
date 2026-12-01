@@ -204,7 +204,7 @@ a "packaging" type value of "locmaf".
 The LOCMAF Object encoding is versioned independently of the CMSF catalog "version".
 A "locmaf" track MUST carry the "packagingMetadata" field defined in [MSF], with a
 "version" key holding the track's LOCMAF packaging version. For example, a track
-using LOCMAF version 0.3 carries a "packagingMetadata" value of "version=0.3". The
+using LOCMAF version 0.4 carries a "packagingMetadata" value of "version=0.4". The
 "version" key, any further keys for the "locmaf" packaging value, and how a
 subscriber handles a version it does not support are defined in [LOCMAF].
 
@@ -767,7 +767,7 @@ A subscriber selects whichever packaging it supports.
       "name": "audio-locmaf",
       "renderGroup": 1,
       "packaging": "locmaf",
-      "packagingMetadata": "version=0.3",
+      "packagingMetadata": "version=0.4",
       "isLive": true,
       "targetLatency": 200,
       "initRef": "init-audio",
