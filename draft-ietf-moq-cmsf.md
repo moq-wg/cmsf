@@ -21,7 +21,7 @@ venue:
   mail: "moq@ietf.org"
   arch: "https://mailarchive.ietf.org/arch/browse/moq/"
   github: "moq-wg/cmsf"
-  latest: "https://moq-wg.github.io/cmsf/draft-wilaw-moq-cmsf.html"
+  latest: "https://moq-wg.github.io/cmsf/draft-ietf-moq-cmsf.html"
 
 author:
   -
@@ -31,9 +31,9 @@ author:
     email: wilaw@akamai.com
 
 normative:
-  MoQTransport: I-D.draft-ietf-moq-transport-18
-  MSF:  I-D.draft-ietf-moq-msf-01
-  LOC: I-D.draft-ietf-moq-loc-02
+  MoQTransport: I-D.draft-ietf-moq-transport-23
+  MSF:  I-D.draft-ietf-moq-msf-02
+  LOC: I-D.draft-ietf-moq-loc-05
   CMAF:
     author:
       - name: International Organization for Standardization
@@ -58,7 +58,7 @@ informative:
       - name: International Organization for Standardization
         org: ISO
     title: "Information technology — Dynamic adaptive streaming over HTTP (DASH) —
-            Part 1: Media presentation description and segment formats."
+            Part 1: Media presentation description and segment formats"
     date: 2022-08
     edition: 5
     seriesinfo:
@@ -67,9 +67,9 @@ informative:
     author:
       - name: DASH Industry Forum
         org: DASH-IF
-    title: "DASH-IF Implementation Guidelines: Encryption and Content Protection (ECCP)"
-    target: https://dashif.org/docs/DASH-IF-ECCP-v1.0.0.pdf
-    date: 2023
+    title: "DASH-IF Interoperability Points; Part 6: Content Protection"
+    target: https://dashif.org/docs/IOP-Guidelines/DASH-IF-IOP-Part6-v5.0.0.pdf
+    date: 2022-01
 
 ...
 
@@ -108,15 +108,15 @@ entry with a "type" of "inline", a "data" value of the header encoded using [BAS
 value of an "initRef" property in all tracks which use that header for initialization.
 
 ## Switching sets and tracks
-This specification defines a direct mapping between CMAF Tracks ( [CMAF] Section 3.2.1) and
-MOQT tracks ([MoQTransport] Section 2.3).
+This specification defines a direct mapping between CMAF Tracks ([CMAF] Section 3.2.1) and
+MOQT tracks ([MoQTransport] Section 2.4).
 
-CMAF switching sets are a set of one or more CMAF tracks (3.2.1), where each track is an
-alternative encoding of the same source content and are constrained to enable seamless
-track switching (3.3.9).
+CMAF switching sets are a set of one or more CMAF tracks ([CMAF] Section 3.2.1), where each
+track is an alternative encoding of the same source content and are constrained to enable
+seamless track switching ([CMAF] Section 3.3.9).
 
 Each CMAF track in a switching set MUST be transmitted as a separate MOQT Track. The
-catalog entry for each of these tracks in the switching set MUST carry a Alternate group
+catalog entry for each of these tracks in the switching set MUST carry an Alternate group
 (altGroup) key with a common value.
 
 The MOQT Group numbers within these switching set tracks MUST be media time-aligned.
@@ -129,9 +129,9 @@ The payload of each Object is subject to the following requirements:
 
 * MUST contain at least one Movie Fragment Box (moof) followed by a Media Data
   Box (mdat). This is equivalent to requiring that each Object hold at least one CMAF
-  Chunk. The Media Fragment Box (moof) MUST contain a Movie Fragment Header Box
-  (mfhd) and Track Box (trak) with a Track ID (track_ID) matching a Track Box in the
-  initialization fragment.
+  Chunk. The Movie Fragment Box (moof) MUST contain a Movie Fragment Header Box
+  (mfhd) and a Track Fragment Box (traf) whose Track Fragment Header Box (tfhd) has
+  a track_ID matching that of a Track Box (trak) in the CMAF header.
 * MAY contain multiple successive CMAF Chunks.
 * MUST contain a single track.
 
@@ -180,14 +180,14 @@ A number indicating the maximum SAP type the MOQT Objects in the track start wit
 ### SAP Type timeline {#saptypetimeline}
 CMSF defines a special instance of an Event Timeline track, termed the SAP Type timeline
 track. Its purpose is to convey information about the distribution of Stream Access Point
-types and their associated Earlist Presentation Times.
+types and their associated Earliest Presentation Times.
 
-In the catalog, the SAP-type timeline track MUST include a 'packaging' value of 'eventtimeline"
+In the catalog, the SAP-type timeline track MUST include a 'packaging' value of 'eventtimeline'
 and MUST include an 'eventType' value of 'org.ietf.moq.cmsf.sap'.
 
 In the SAP Type timeline JSON payload:
 
-* The index reference MUST be 'l' for Location
+* The index reference MUST be 'L' for Location
 * The data field is a JSON Array containing two integers. The first integer defines SAP type
   with an allowed value of 0,1,2 or 3. The value 0 indicates that the Object does not start
   with an ISOBMFF stream access point. The value equal to 1, 2, or 3 indicates that the Object
@@ -197,7 +197,7 @@ In the SAP Type timeline JSON payload:
   samples in the Object defined by the Location of that record.
 
 ### SAP-type timeline track example
-This shows an example of 30-fps HEVC-encoded content, in which each 4s Group beings with
+This shows an example of 30-fps HEVC-encoded content, in which each 4s Group begins with
 SAP-type 2 (i.e., the first picture in the Group is an IDR picture, while there may be one or more
 pictures in the Group following the IDR picture in decoding order but preceding it in output
 order). After 2 seconds in each Group, there is a SAP-type 3, i.e., a CRA picture, which
@@ -213,19 +213,19 @@ thus presentable.
 ~~~json
 [
     {
-        "l": [0,0],
+        "L": [0,0],
         "data": [2,0]
     },
     {
-        "l": [0,60],
+        "L": [0,60],
         "data": [3,2100]
     },
     {
-        "l": [1,0],
+        "L": [1,0],
         "data": [2,4000]
     },
     {
-        "l": [1,60],
+        "L": [1,60],
         "data": [3,6100]
     }
 ]
@@ -244,10 +244,10 @@ moqt://example.com/server/config?a=1#msf:customer-123--catalog&b=2
 CMSF supports content protection using Common Encryption [CENC] for
 CMAF-packaged media. This enables interoperability with existing DRM ecosystems
 by reusing the signaling model established by DASH [DASH] and the DASH-IF
-Encryption and Content Protection (ECCP) guidelines [DASHIF-ECCP].
+content protection guidelines [DASHIF-ECCP].
 
 Content protection in CMSF differs from the encryption scheme defined in
-[MSF] Section 4.3. While MSF defines an end-to-end encryption mechanism
+[MSF] Section 4.4. While MSF defines an end-to-end encryption mechanism
 using MoQ Secure Objects for LOC-packaged content, CMSF uses ISO Common
 Encryption [CENC] applied at the CMAF media layer. In CMSF, the media
 samples within CMAF chunks are encrypted as specified by [CENC], and the
@@ -328,7 +328,7 @@ The DRM System ID expressed as a UUID string. Well-known system IDs include:
 | ClearKey     | 1077efec-c0b2-4d02-ace3-3c1e52e2fb4b |
 
 The ClearKey system ID follows the W3C EME specification and corresponds
-to the DASH-IF ECCP "Explicit Clear Key Content Protection" mechanism
+to the DASH-IF "Enhanced Clear Key Content Protection" (ECCP) mechanism
 [DASHIF-ECCP].
 
 ##### License URL {#laurl}
@@ -391,19 +391,19 @@ Encryption.
 ## Initialization data for protected tracks
 
 For protected CMAF tracks, the initialization data (carried in the catalog
-`initDataList` array (as defined in {{initheaders}}) MUST include the Protection
+`initDataList` array, as defined in {{initheaders}}) MUST include the Protection
 Scheme Information Box ('sinf') containing the Scheme Type Box ('schm')
 and Scheme Information Box ('schi') with the Track Encryption Box ('tenc')
 as specified in [CENC] Section 6. This enables the subscriber to determine
 the encryption parameters (default_isProtected, default_Per_Sample_IV_Size,
-default_KID) from the initialization segment.
+default_KID) from the CMAF header.
 
 ## ClearKey content protection
 
 For testing and development scenarios, CMSF supports ClearKey content
 protection using the W3C EME ClearKey mechanism. ClearKey uses the
 Common System ID "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b" and follows
-the DASH-IF ECCP Explicit Clear Key Content Protection (ECCP) model
+the DASH-IF Enhanced Clear Key Content Protection (ECCP) model
 [DASHIF-ECCP].
 
 When using ClearKey:
@@ -422,13 +422,13 @@ compliant with this draft.
 
 ## Simulcast video tracks - 3 alternate video qualities along with audio
 
-This example shows catalog for a media producer capable of sending 3
-time-aligned video tracks for high definition, low definition and medium
+This example shows a catalog for a media producer capable of sending 3
+time-aligned video tracks for high definition, medium definition and low
 definition video qualities, along with an audio track.
 
 ~~~json
 {
-  "version": "draft-01",
+  "version": "draft-02",
   "generatedAt": 1746104606044,
   "tracks":[
     {
@@ -525,7 +525,7 @@ FairPlay.
 
 ~~~json
 {
-  "version": "draft-01",
+  "version": "draft-02",
   "generatedAt": 1746104606044,
   "contentProtections": [
     {
@@ -626,7 +626,7 @@ the ECCP model, suitable for testing and development.
 
 ~~~json
 {
-  "version": "draft-01",
+  "version": "draft-02",
   "generatedAt": 1746104606044,
   "contentProtections": [
     {
