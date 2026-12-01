@@ -31,9 +31,9 @@ author:
     email: wilaw@akamai.com
 
 normative:
-  MoQTransport: I-D.draft-ietf-moq-transport-18
-  MSF:  I-D.draft-ietf-moq-msf-01
-  LOC: I-D.draft-ietf-moq-loc-02
+  MoQTransport: I-D.draft-ietf-moq-transport-23
+  MSF:  I-D.draft-ietf-moq-msf-02
+  LOC: I-D.draft-ietf-moq-loc-05
   CMAF:
     author:
       - name: International Organization for Standardization
@@ -109,7 +109,7 @@ value of an "initRef" property in all tracks which use that header for initializ
 
 ## Switching sets and tracks
 This specification defines a direct mapping between CMAF Tracks ( [CMAF] Section 3.2.1) and
-MOQT tracks ([MoQTransport] Section 2.3).
+MOQT tracks ([MoQTransport] Section 2.4).
 
 CMAF switching sets are a set of one or more CMAF tracks (3.2.1), where each track is an
 alternative encoding of the same source content and are constrained to enable seamless
@@ -247,7 +247,7 @@ by reusing the signaling model established by DASH [DASH] and the DASH-IF
 Encryption and Content Protection (ECCP) guidelines [DASHIF-ECCP].
 
 Content protection in CMSF differs from the encryption scheme defined in
-[MSF] Section 4.3. While MSF defines an end-to-end encryption mechanism
+[MSF] Section 4.4. While MSF defines an end-to-end encryption mechanism
 using MoQ Secure Objects for LOC-packaged content, CMSF uses ISO Common
 Encryption [CENC] applied at the CMAF media layer. In CMSF, the media
 samples within CMAF chunks are encrypted as specified by [CENC], and the
@@ -428,7 +428,7 @@ definition video qualities, along with an audio track.
 
 ~~~json
 {
-  "version": "draft-01",
+  "version": "draft-02",
   "generatedAt": 1746104606044,
   "tracks":[
     {
@@ -525,7 +525,7 @@ FairPlay.
 
 ~~~json
 {
-  "version": "draft-01",
+  "version": "draft-02",
   "generatedAt": 1746104606044,
   "contentProtections": [
     {
@@ -626,7 +626,7 @@ the ECCP model, suitable for testing and development.
 
 ~~~json
 {
-  "version": "draft-01",
+  "version": "draft-02",
   "generatedAt": 1746104606044,
   "contentProtections": [
     {
