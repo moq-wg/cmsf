@@ -67,9 +67,23 @@ informative:
     author:
       - name: DASH Industry Forum
         org: DASH-IF
-    title: "DASH-IF Implementation Guidelines: Encryption and Content Protection (ECCP)"
-    target: https://dashif.org/docs/DASH-IF-ECCP-v1.0.0.pdf
-    date: 2023
+    title: "DASH-IF Interoperability Points; Part 6: Content Protection"
+    target: https://dashif.org/docs/IOP-Guidelines/DASH-IF-IOP-Part6-v5.0.0.pdf
+    date: 2022-01
+  EME:
+    author:
+      - name: W3C
+        org: W3C
+    title: "Encrypted Media Extensions"
+    target: https://www.w3.org/TR/encrypted-media/
+    date: false
+  EME-CENC:
+    author:
+      - name: W3C
+        org: W3C
+    title: '"cenc" Initialization Data Format'
+    target: https://www.w3.org/TR/eme-initdata-cenc/
+    date: false
 
 ...
 
@@ -244,7 +258,7 @@ moqt://example.com/server/config?a=1#msf:customer-123--catalog&b=2
 CMSF supports content protection using Common Encryption [CENC] for
 CMAF-packaged media. This enables interoperability with existing DRM ecosystems
 by reusing the signaling model established by DASH [DASH] and the DASH-IF
-Encryption and Content Protection (ECCP) guidelines [DASHIF-ECCP].
+content protection guidelines [DASHIF-ECCP].
 
 Content protection in CMSF differs from the encryption scheme defined in
 [MSF] Section 4.3. While MSF defines an end-to-end encryption mechanism
@@ -305,9 +319,15 @@ values are:
 | CENC  | cenc  | AES-CTR full sample and sub-sample encryption       |
 | CBCS  | cbcs  | AES-CBC pattern-based encryption with subsample     |
 
-The RECOMMENDED scheme for CMSF is "cbcs" as it provides better
-compatibility with hardware decoders and aligns with DASH-IF ECCP
-recommendations [DASHIF-ECCP].
+The RECOMMENDED scheme for CMSF is "cbcs", since FairPlay Streaming
+supports only "cbcs". The two schemes are mutually exclusive: content
+encrypted with one of them cannot be decrypted by a DRM system that
+supports only the other ([DASHIF-ECCP] Section 6). To also reach DRM
+systems that support only "cenc", a publisher can offer each encrypted
+track in both schemes, as DASH-IF requires when both schemes are used.
+Tracks that carry the same content in different schemes SHOULD use
+different content keys. All tracks of a switching set MUST use the same
+scheme.
 
 #### DRM System {#drmsystem}
 Location: CP    Required: Required   JSON Type: Object
@@ -325,11 +345,13 @@ The DRM System ID expressed as a UUID string. Well-known system IDs include:
 | Widevine     | edef8ba9-79d6-4ace-a3c8-27dcd51d21ed |
 | PlayReady    | 9a04f079-9840-4286-ab92-e65be0885f95 |
 | FairPlay     | 94ce86fb-07ff-4f43-adb8-93d2fa968ca2 |
-| ClearKey     | 1077efec-c0b2-4d02-ace3-3c1e52e2fb4b |
+| ClearKey     | e2719d58-a985-b3c9-781a-b030af78d30e |
 
-The ClearKey system ID follows the W3C EME specification and corresponds
-to the DASH-IF ECCP "Explicit Clear Key Content Protection" mechanism
-[DASHIF-ECCP].
+The ClearKey system ID is the one DASH-IF assigns to W3C Clear Key [EME]
+([DASHIF-ECCP] Section 8). It differs from the Common SystemID
+"1077efec-c0b2-4d02-ace3-3c1e52e2fb4b" ([EME-CENC] Section 4), which
+identifies a PSSH box format that any DRM system can use, not a DRM
+system; see {{clearkey}}.
 
 ##### License URL {#laurl}
 Location: DS    Required: Optional   JSON Type: Object
@@ -398,21 +420,27 @@ as specified in [CENC] Section 6. This enables the subscriber to determine
 the encryption parameters (default_isProtected, default_Per_Sample_IV_Size,
 default_KID) from the initialization segment.
 
-## ClearKey content protection
+## ClearKey content protection {#clearkey}
 
 For testing and development scenarios, CMSF supports ClearKey content
-protection using the W3C EME ClearKey mechanism. ClearKey uses the
-Common System ID "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b" and follows
-the DASH-IF ECCP Explicit Clear Key Content Protection (ECCP) model
-[DASHIF-ECCP].
+protection using the W3C Clear Key key system ([EME] Section 9.1). It
+follows the DASH-IF Enhanced Clear Key Content Protection (ECCP) model
+([DASHIF-ECCP] Section 11), which signals Clear Key with the DASH-IF
+Clear Key system ID ([DASHIF-ECCP] Section 8).
 
 When using ClearKey:
 
-* The `systemID` MUST be set to "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b".
+* The `systemID` MUST be set to "e2719d58-a985-b3c9-781a-b030af78d30e".
 * The `laURL` field SHOULD contain the URL of a ClearKey license server
-  that implements the EME ClearKey protocol.
+  that implements the EME Clear Key license format ([EME] Section 9.1.4).
 * The optional `pssh` field SHOULD contain a Base64-encoded PSSH box with
-  version 1, the Common System ID, and the KID(s) in the KID list.
+  version 1, the Common SystemID "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b",
+  and the KID(s) listed in `defaultKID` ([EME-CENC] Section 4). Clear Key
+  implementations use this box when given "cenc" initialization data
+  ([EME-CENC] Section 3).
+* A subscriber MUST NOT take a PSSH box with the Common SystemID as an
+  indication that ClearKey is supported, since such a box can be carried
+  for any DRM system ([DASHIF-ECCP] Section 8).
 
 # Catalog Examples
 
@@ -636,7 +664,7 @@ the ECCP model, suitable for testing and development.
       ],
       "scheme": "cenc",
       "drmSystem": {
-        "systemID": "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b",
+        "systemID": "e2719d58-a985-b3c9-781a-b030af78d30e",
         "laURL": {
           "url": "https://clearkey-server.example.com/clearkey",
           "type": "EME-1.0"
