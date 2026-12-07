@@ -383,9 +383,15 @@ Table of Contents
 
                                  Table 3
 
-   The RECOMMENDED scheme for CMSF is "cbcs" as it provides better
-   compatibility with hardware decoders and aligns with DASH-IF ECCP
-   recommendations [DASHIF-ECCP].
+   The RECOMMENDED scheme for CMSF is "cbcs", since FairPlay Streaming
+   supports only "cbcs".  The two schemes are mutually exclusive:
+   content encrypted with one of them cannot be decrypted by a DRM
+   system that supports only the other ([DASHIF-ECCP] Section 6).  To
+   also reach DRM systems that support only "cenc", a publisher can
+   offer each encrypted track in both schemes, as DASH-IF requires when
+   both schemes are used.  Tracks that carry the same content in
+   different schemes SHOULD use different content keys.  All tracks of a
+   switching set MUST use the same scheme.
 
 5.1.1.4.  DRM System
 
@@ -410,14 +416,16 @@ Table of Contents
            +------------+--------------------------------------+
            | FairPlay   | 94ce86fb-07ff-4f43-adb8-93d2fa968ca2 |
            +------------+--------------------------------------+
-           | ClearKey   | 1077efec-c0b2-4d02-ace3-3c1e52e2fb4b |
+           | ClearKey   | e2719d58-a985-b3c9-781a-b030af78d30e |
            +------------+--------------------------------------+
 
                                   Table 4
 
-   The ClearKey system ID follows the W3C EME specification and
-   corresponds to the DASH-IF "Enhanced Clear Key Content Protection"
-   (ECCP) mechanism [DASHIF-ECCP].
+   The ClearKey system ID is the one DASH-IF assigns to W3C Clear Key
+   [EME] ([DASHIF-ECCP] Section 8).  It differs from the Common SystemID
+   "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b" ([EME-CENC] Section 4), which
+   identifies a PSSH box format that any DRM system can use, not a DRM
+   system; see Section 5.3.
 
 5.1.1.4.2.  License URL
 
@@ -502,22 +510,29 @@ Table of Contents
 5.3.  ClearKey content protection
 
    For testing and development scenarios, CMSF supports ClearKey content
-   protection using the W3C EME ClearKey mechanism.  ClearKey uses the
-   Common System ID "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b" and follows
-   the DASH-IF Enhanced Clear Key Content Protection (ECCP) model
-   [DASHIF-ECCP].
+   protection using the W3C Clear Key key system ([EME] Section 9.1).
+   It follows the DASH-IF Enhanced Clear Key Content Protection (ECCP)
+   model ([DASHIF-ECCP] Section 11), which signals Clear Key with the
+   DASH-IF Clear Key system ID ([DASHIF-ECCP] Section 8).
 
    When using ClearKey:
 
-   *  The systemID MUST be set to "1077efec-
-      c0b2-4d02-ace3-3c1e52e2fb4b".
+   *  The systemID MUST be set to "e2719d58-a985-b3c9-781a-
+      b030af78d30e".
 
    *  The laURL field SHOULD contain the URL of a ClearKey license
-      server that implements the EME ClearKey protocol.
+      server that implements the EME Clear Key license format ([EME]
+      Section 9.1.4).
 
    *  The optional pssh field SHOULD contain a Base64-encoded PSSH box
-      with version 1, the Common System ID, and the KID(s) in the KID
-      list.
+      with version 1, the Common SystemID "1077efec-
+      c0b2-4d02-ace3-3c1e52e2fb4b", and the KID(s) listed in defaultKID
+      ([EME-CENC] Section 4).  Clear Key implementations use this box
+      when given "cenc" initialization data ([EME-CENC] Section 3).
+
+   *  A subscriber MUST NOT take a PSSH box with the Common SystemID as
+      an indication that ClearKey is supported, since such a box can be
+      carried for any DRM system ([DASHIF-ECCP] Section 8).
 
 6.  Catalog Examples
 
@@ -735,7 +750,7 @@ Table of Contents
          ],
          "scheme": "cenc",
          "drmSystem": {
-           "systemID": "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b",
+           "systemID": "e2719d58-a985-b3c9-781a-b030af78d30e",
            "laURL": {
              "url": "https://clearkey-server.example.com/clearkey",
              "type": "EME-1.0"
@@ -843,6 +858,12 @@ Table of Contents
               Content Protection", January 2022,
               <https://dashif.org/docs/IOP-Guidelines/DASH-IF-IOP-
               Part6-v5.0.0.pdf>.
+
+   [EME]      W3C, "Encrypted Media Extensions",
+              <https://www.w3.org/TR/encrypted-media/>.
+
+   [EME-CENC] W3C, ""cenc" Initialization Data Format",
+              <https://www.w3.org/TR/eme-initdata-cenc/>.
 
 Acknowledgments
 

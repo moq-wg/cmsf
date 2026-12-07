@@ -1634,9 +1634,15 @@ values are:<a href="#section-5.1.1.3-2" class="pilcrow">¶</a></p>
                 </tr>
               </tbody>
             </table>
-<p id="section-5.1.1.3-4">The <span class="bcp14">RECOMMENDED</span> scheme for CMSF is "cbcs" as it provides better
-compatibility with hardware decoders and aligns with DASH-IF ECCP
-recommendations <span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span>.<a href="#section-5.1.1.3-4" class="pilcrow">¶</a></p>
+<p id="section-5.1.1.3-4">The <span class="bcp14">RECOMMENDED</span> scheme for CMSF is "cbcs", since FairPlay Streaming
+supports only "cbcs". The two schemes are mutually exclusive: content
+encrypted with one of them cannot be decrypted by a DRM system that
+supports only the other (<span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span> Section 6). To also reach DRM
+systems that support only "cenc", a publisher can offer each encrypted
+track in both schemes, as DASH-IF requires when both schemes are used.
+Tracks that carry the same content in different schemes <span class="bcp14">SHOULD</span> use
+different content keys. All tracks of a switching set <span class="bcp14">MUST</span> use the same
+scheme.<a href="#section-5.1.1.3-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="drmsystem">
@@ -1677,13 +1683,15 @@ entry. It contains the following fields:<a href="#section-5.1.1.4-2" class="pilc
                   </tr>
                   <tr>
                     <td class="text-left" rowspan="1" colspan="1">ClearKey</td>
-                    <td class="text-left" rowspan="1" colspan="1">1077efec-c0b2-4d02-ace3-3c1e52e2fb4b</td>
+                    <td class="text-left" rowspan="1" colspan="1">e2719d58-a985-b3c9-781a-b030af78d30e</td>
                   </tr>
                 </tbody>
               </table>
-<p id="section-5.1.1.4.1-4">The ClearKey system ID follows the W3C EME specification and corresponds
-to the DASH-IF "Enhanced Clear Key Content Protection" (ECCP) mechanism
-<span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span>.<a href="#section-5.1.1.4.1-4" class="pilcrow">¶</a></p>
+<p id="section-5.1.1.4.1-4">The ClearKey system ID is the one DASH-IF assigns to W3C Clear Key <span>[<a href="#EME" class="cite xref">EME</a>]</span>
+(<span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span> Section 8). It differs from the Common SystemID
+"1077efec-c0b2-4d02-ace3-3c1e52e2fb4b" (<span>[<a href="#EME-CENC" class="cite xref">EME-CENC</a>]</span> Section 4), which
+identifies a PSSH box format that any DRM system can use, not a DRM
+system; see <a href="#clearkey" class="auto internal xref">Section 5.3</a>.<a href="#section-5.1.1.4.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="laurl">
@@ -1801,28 +1809,36 @@ the encryption parameters (default_isProtected, default_Per_Sample_IV_Size,
 default_KID) from the CMAF header.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
-<div id="clearkey-content-protection">
+<div id="clearkey">
 <section id="section-5.3">
         <h3 id="name-clearkey-content-protection">
 <a href="#section-5.3" class="section-number selfRef">5.3. </a><a href="#name-clearkey-content-protection" class="section-name selfRef">ClearKey content protection</a>
         </h3>
 <p id="section-5.3-1">For testing and development scenarios, CMSF supports ClearKey content
-protection using the W3C EME ClearKey mechanism. ClearKey uses the
-Common System ID "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b" and follows
-the DASH-IF Enhanced Clear Key Content Protection (ECCP) model
-<span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span>.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+protection using the W3C Clear Key key system (<span>[<a href="#EME" class="cite xref">EME</a>]</span> Section 9.1). It
+follows the DASH-IF Enhanced Clear Key Content Protection (ECCP) model
+(<span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span> Section 11), which signals Clear Key with the DASH-IF
+Clear Key system ID (<span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span> Section 8).<a href="#section-5.3-1" class="pilcrow">¶</a></p>
 <p id="section-5.3-2">When using ClearKey:<a href="#section-5.3-2" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-5.3-3.1">
-            <p id="section-5.3-3.1.1">The <code>systemID</code> <span class="bcp14">MUST</span> be set to "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b".<a href="#section-5.3-3.1.1" class="pilcrow">¶</a></p>
+            <p id="section-5.3-3.1.1">The <code>systemID</code> <span class="bcp14">MUST</span> be set to "e2719d58-a985-b3c9-781a-b030af78d30e".<a href="#section-5.3-3.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.3-3.2">
             <p id="section-5.3-3.2.1">The <code>laURL</code> field <span class="bcp14">SHOULD</span> contain the URL of a ClearKey license server
-that implements the EME ClearKey protocol.<a href="#section-5.3-3.2.1" class="pilcrow">¶</a></p>
+that implements the EME Clear Key license format (<span>[<a href="#EME" class="cite xref">EME</a>]</span> Section 9.1.4).<a href="#section-5.3-3.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.3-3.3">
             <p id="section-5.3-3.3.1">The optional <code>pssh</code> field <span class="bcp14">SHOULD</span> contain a Base64-encoded PSSH box with
-version 1, the Common System ID, and the KID(s) in the KID list.<a href="#section-5.3-3.3.1" class="pilcrow">¶</a></p>
+version 1, the Common SystemID "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b",
+and the KID(s) listed in <code>defaultKID</code> (<span>[<a href="#EME-CENC" class="cite xref">EME-CENC</a>]</span> Section 4). Clear Key
+implementations use this box when given "cenc" initialization data
+(<span>[<a href="#EME-CENC" class="cite xref">EME-CENC</a>]</span> Section 3).<a href="#section-5.3-3.3.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-5.3-3.4">
+            <p id="section-5.3-3.4.1">A subscriber <span class="bcp14">MUST NOT</span> take a PSSH box with the Common SystemID as an
+indication that ClearKey is supported, since such a box can be carried
+for any DRM system (<span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span> Section 8).<a href="#section-5.3-3.4.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
 </section>
@@ -2064,7 +2080,7 @@ the ECCP model, suitable for testing and development.<a href="#section-6.3-1" cl
       ],
       "scheme": "cenc",
       "drmSystem": {
-        "systemID": "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b",
+        "systemID": "e2719d58-a985-b3c9-781a-b030af78d30e",
         "laURL": {
           "url": "https://clearkey-server.example.com/clearkey",
           "type": "EME-1.0"
@@ -2188,8 +2204,16 @@ appear in all capitals, as shown here.<a href="#section-7-1" class="pilcrow">¶<
 <span class="refAuthor">Standardization, I. O. for.</span>, <span class="refTitle">"Information technology — Dynamic adaptive streaming over HTTP (DASH) — Part 1: Media presentation description and segment formats"</span>, <span class="seriesInfo">ISO/IEC 23009-1:2022</span>, <time datetime="2022-08" class="refDate">August 2022</time>. </dd>
 <dd class="break"></dd>
 <dt id="DASHIF-ECCP">[DASHIF-ECCP]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Forum, D. I.</span>, <span class="refTitle">"DASH-IF Interoperability Points; Part 6: Content Protection"</span>, <time datetime="2022-01" class="refDate">January 2022</time>, <span>&lt;<a href="https://dashif.org/docs/IOP-Guidelines/DASH-IF-IOP-Part6-v5.0.0.pdf">https://dashif.org/docs/IOP-Guidelines/DASH-IF-IOP-Part6-v5.0.0.pdf</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="EME">[EME]</dt>
+        <dd>
+<span class="refAuthor">W3C</span>, <span class="refTitle">"Encrypted Media Extensions"</span>, <span>&lt;<a href="https://www.w3.org/TR/encrypted-media/">https://www.w3.org/TR/encrypted-media/</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="EME-CENC">[EME-CENC]</dt>
+      <dd>
+<span class="refAuthor">W3C</span>, <span class="refTitle">""cenc" Initialization Data Format"</span>, <span>&lt;<a href="https://www.w3.org/TR/eme-initdata-cenc/">https://www.w3.org/TR/eme-initdata-cenc/</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
