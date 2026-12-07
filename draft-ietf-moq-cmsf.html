@@ -10,26 +10,26 @@
        This document updates MOQT Streaming Format by defining optional syntax and semantics
 for carrying CMAF-packaged media. 
     " name="description">
-<meta content="xml2rfc 3.34.0" name="generator">
+<meta content="xml2rfc 3.35.0" name="generator">
 <meta content="moq" name="keyword">
 <meta content="moqt" name="keyword">
 <meta content="MSF" name="keyword">
 <meta content="CMAF" name="keyword">
 <meta content="draft-ietf-moq-cmsf-latest" name="ietf.draft">
 <!-- Generator version information:
-  xml2rfc 3.34.0
-    Python 3.14.7
-    ConfigArgParse 1.7.5
+  xml2rfc 3.35.0
+    Python 3.14.10
+    ConfigArgParse 1.10.2
     google-i18n-address 3.1.1
     intervaltree 3.2.1
     Jinja2 3.1.6
-    lxml 6.1.1
+    lxml 6.2.1
     natsort 8.4.0
-    platformdirs 4.11.5
+    platformdirs 4.14.9
     pycountry 24.6.1
-    PyYAML 6.0.3
-    requests 2.33.1
-    wcwidth 0.8.2
+    PyYAML 6.0.4
+    requests 2.34.2
+    wcwidth 0.9.6
 -->
 <link href="draft-ietf-moq-cmsf.xml" rel="alternate" type="application/rfc+xml">
 <link href="#copyright" rel="license">
@@ -1030,7 +1030,7 @@ svg {
   & :is([stroke="white"], [stroke^="#fff"]) {
     stroke: var(--background-color);
   }
-  & :is([fill="black"], [fill^="#000"], :not([fill])) {
+  & :is([fill="black"], [fill^="#000"], :not([fill], [fill] *)) {
     fill: var(--text-color);
   }
   & :is([fill="white"], [fill^="#fff"]) {
@@ -1045,11 +1045,11 @@ svg {
 <thead><tr>
 <td class="left">Internet-Draft</td>
 <td class="center">CMSF- a CMAF compliant implementation of</td>
-<td class="right">September 2026</td>
+<td class="right">December 2026</td>
 </tr></thead>
 <tfoot><tr>
 <td class="left">Law</td>
-<td class="center">Expires 6 March 2027</td>
+<td class="center">Expires 10 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1062,12 +1062,12 @@ svg {
 <dd class="internet-draft">draft-ietf-moq-cmsf-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-09-02" class="published">2 September 2026</time>
+<time datetime="2026-12-07" class="published">7 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-03-06">6 March 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-10">10 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1089,7 +1089,7 @@ for carrying CMAF-packaged media.<a href="#section-abstract-1" class="pilcrow">�
       </h2>
 <p id="section-note.1-1">This note is to be removed before publishing as an RFC.<a href="#section-note.1-1" class="pilcrow">¶</a></p>
 <p id="section-note.1-2">
-        The latest revision of this draft can be found at <span><a href="https://moq-wg.github.io/cmsf/draft-wilaw-moq-cmsf.html">https://moq-wg.github.io/cmsf/draft-wilaw-moq-cmsf.html</a></span>.
+        The latest revision of this draft can be found at <span><a href="https://moq-wg.github.io/cmsf/draft-ietf-moq-cmsf.html">https://moq-wg.github.io/cmsf/draft-ietf-moq-cmsf.html</a></span>.
         Status information for this document may be found at <span><a href="https://datatracker.ietf.org/doc/draft-ietf-moq-cmsf/">https://datatracker.ietf.org/doc/draft-ietf-moq-cmsf/</a></span>.<a href="#section-note.1-2" class="pilcrow">¶</a></p>
 <p id="section-note.1-3">
         Discussion of this document takes place on the
@@ -1118,7 +1118,7 @@ for carrying CMAF-packaged media.<a href="#section-abstract-1" class="pilcrow">�
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 6 March 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 10 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1307,13 +1307,13 @@ value of an "initRef" property in all tracks which use that header for initializ
         <h3 id="name-switching-sets-and-tracks">
 <a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-switching-sets-and-tracks" class="section-name selfRef">Switching sets and tracks</a>
         </h3>
-<p id="section-3.2-1">This specification defines a direct mapping between CMAF Tracks ( <span>[<a href="#CMAF" class="cite xref">CMAF</a>]</span> Section 3.2.1) and
-MOQT tracks (<span>[<a href="#MoQTransport" class="cite xref">MoQTransport</a>]</span> Section 2.3).<a href="#section-3.2-1" class="pilcrow">¶</a></p>
-<p id="section-3.2-2">CMAF switching sets are a set of one or more CMAF tracks (3.2.1), where each track is an
-alternative encoding of the same source content and are constrained to enable seamless
-track switching (3.3.9).<a href="#section-3.2-2" class="pilcrow">¶</a></p>
+<p id="section-3.2-1">This specification defines a direct mapping between CMAF Tracks (<span>[<a href="#CMAF" class="cite xref">CMAF</a>]</span> Section 3.2.1) and
+MOQT tracks (<span>[<a href="#MoQTransport" class="cite xref">MoQTransport</a>]</span> Section 2.4).<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<p id="section-3.2-2">CMAF switching sets are a set of one or more CMAF tracks (<span>[<a href="#CMAF" class="cite xref">CMAF</a>]</span> Section 3.2.1), where each
+track is an alternative encoding of the same source content and are constrained to enable
+seamless track switching (<span>[<a href="#CMAF" class="cite xref">CMAF</a>]</span> Section 3.3.9).<a href="#section-3.2-2" class="pilcrow">¶</a></p>
 <p id="section-3.2-3">Each CMAF track in a switching set <span class="bcp14">MUST</span> be transmitted as a separate MOQT Track. The
-catalog entry for each of these tracks in the switching set <span class="bcp14">MUST</span> carry a Alternate group
+catalog entry for each of these tracks in the switching set <span class="bcp14">MUST</span> carry an Alternate group
 (altGroup) key with a common value.<a href="#section-3.2-3" class="pilcrow">¶</a></p>
 <p id="section-3.2-4">The MOQT Group numbers within these switching set tracks <span class="bcp14">MUST</span> be media time-aligned.
 Mandating the track being media time-aligned requires that the presentation time of the
@@ -1330,9 +1330,9 @@ first media sample contained within the first MOQT Object of each MOQT Group is 
 <li class="normal" id="section-3.3-2.1">
             <p id="section-3.3-2.1.1"><span class="bcp14">MUST</span> contain at least one Movie Fragment Box (moof) followed by a Media Data
 Box (mdat). This is equivalent to requiring that each Object hold at least one CMAF
-Chunk. The Media Fragment Box (moof) <span class="bcp14">MUST</span> contain a Movie Fragment Header Box
-(mfhd) and Track Box (trak) with a Track ID (track_ID) matching a Track Box in the
-initialization fragment.<a href="#section-3.3-2.1.1" class="pilcrow">¶</a></p>
+Chunk. The Movie Fragment Box (moof) <span class="bcp14">MUST</span> contain a Movie Fragment Header Box
+(mfhd) and a Track Fragment Box (traf) whose Track Fragment Header Box (tfhd) has
+a track_ID matching that of a Track Box (trak) in the CMAF header.<a href="#section-3.3-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-3.3-2.2">
             <p id="section-3.3-2.2.1"><span class="bcp14">MAY</span> contain multiple successive CMAF Chunks.<a href="#section-3.3-2.2.1" class="pilcrow">¶</a></p>
@@ -1462,13 +1462,13 @@ to include one new entry, as defined in Table 1 below:<a href="#section-3.5.1-1"
           </h4>
 <p id="section-3.6.1-1">CMSF defines a special instance of an Event Timeline track, termed the SAP Type timeline
 track. Its purpose is to convey information about the distribution of Stream Access Point
-types and their associated Earlist Presentation Times.<a href="#section-3.6.1-1" class="pilcrow">¶</a></p>
-<p id="section-3.6.1-2">In the catalog, the SAP-type timeline track <span class="bcp14">MUST</span> include a 'packaging' value of 'eventtimeline"
+types and their associated Earliest Presentation Times.<a href="#section-3.6.1-1" class="pilcrow">¶</a></p>
+<p id="section-3.6.1-2">In the catalog, the SAP-type timeline track <span class="bcp14">MUST</span> include a 'packaging' value of 'eventtimeline'
 and <span class="bcp14">MUST</span> include an 'eventType' value of 'org.ietf.moq.cmsf.sap'.<a href="#section-3.6.1-2" class="pilcrow">¶</a></p>
 <p id="section-3.6.1-3">In the SAP Type timeline JSON payload:<a href="#section-3.6.1-3" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-3.6.1-4.1">
-              <p id="section-3.6.1-4.1.1">The index reference <span class="bcp14">MUST</span> be 'l' for Location<a href="#section-3.6.1-4.1.1" class="pilcrow">¶</a></p>
+              <p id="section-3.6.1-4.1.1">The index reference <span class="bcp14">MUST</span> be 'L' for Location<a href="#section-3.6.1-4.1.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-3.6.1-4.2">
               <p id="section-3.6.1-4.2.1">The data field is a JSON Array containing two integers. The first integer defines SAP type
@@ -1487,7 +1487,7 @@ samples in the Object defined by the Location of that record.<a href="#section-3
           <h4 id="name-sap-type-timeline-track-exa">
 <a href="#section-3.6.2" class="section-number selfRef">3.6.2. </a><a href="#name-sap-type-timeline-track-exa" class="section-name selfRef">SAP-type timeline track example</a>
           </h4>
-<p id="section-3.6.2-1">This shows an example of 30-fps HEVC-encoded content, in which each 4s Group beings with
+<p id="section-3.6.2-1">This shows an example of 30-fps HEVC-encoded content, in which each 4s Group begins with
 SAP-type 2 (i.e., the first picture in the Group is an IDR picture, while there may be one or more
 pictures in the Group following the IDR picture in decoding order but preceding it in output
 order). After 2 seconds in each Group, there is a SAP-type 3, i.e., a CRA picture, which
@@ -1503,19 +1503,19 @@ thus presentable.<a href="#section-3.6.2-1" class="pilcrow">¶</a></p>
 <pre>
 [
     {
-        "l": [0,0],
+        "L": [0,0],
         "data": [2,0]
     },
     {
-        "l": [0,60],
+        "L": [0,60],
         "data": [3,2100]
     },
     {
-        "l": [1,0],
+        "L": [1,0],
         "data": [2,4000]
     },
     {
-        "l": [1,60],
+        "L": [1,60],
         "data": [3,6100]
     }
 ]
@@ -1546,9 +1546,9 @@ catalogs. An example CMSF URL is shown below:<a href="#section-4-1" class="pilcr
 <p id="section-5-1">CMSF supports content protection using Common Encryption <span>[<a href="#CENC" class="cite xref">CENC</a>]</span> for
 CMAF-packaged media. This enables interoperability with existing DRM ecosystems
 by reusing the signaling model established by DASH <span>[<a href="#DASH" class="cite xref">DASH</a>]</span> and the DASH-IF
-Encryption and Content Protection (ECCP) guidelines <span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span>.<a href="#section-5-1" class="pilcrow">¶</a></p>
+content protection guidelines <span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span>.<a href="#section-5-1" class="pilcrow">¶</a></p>
 <p id="section-5-2">Content protection in CMSF differs from the encryption scheme defined in
-<span>[<a href="#MSF" class="cite xref">MSF</a>]</span> Section 4.3. While MSF defines an end-to-end encryption mechanism
+<span>[<a href="#MSF" class="cite xref">MSF</a>]</span> Section 4.4. While MSF defines an end-to-end encryption mechanism
 using MoQ Secure Objects for LOC-packaged content, CMSF uses ISO Common
 Encryption <span>[<a href="#CENC" class="cite xref">CENC</a>]</span> applied at the CMAF media layer. In CMSF, the media
 samples within CMAF chunks are encrypted as specified by <span>[<a href="#CENC" class="cite xref">CENC</a>]</span>, and the
@@ -1682,7 +1682,7 @@ entry. It contains the following fields:<a href="#section-5.1.1.4-2" class="pilc
                 </tbody>
               </table>
 <p id="section-5.1.1.4.1-4">The ClearKey system ID follows the W3C EME specification and corresponds
-to the DASH-IF ECCP "Explicit Clear Key Content Protection" mechanism
+to the DASH-IF "Enhanced Clear Key Content Protection" (ECCP) mechanism
 <span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span>.<a href="#section-5.1.1.4.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -1793,12 +1793,12 @@ Encryption.<a href="#section-5.1.2-3" class="pilcrow">¶</a></p>
 <a href="#section-5.2" class="section-number selfRef">5.2. </a><a href="#name-initialization-data-for-pro" class="section-name selfRef">Initialization data for protected tracks</a>
         </h3>
 <p id="section-5.2-1">For protected CMAF tracks, the initialization data (carried in the catalog
-<code>initDataList</code> array (as defined in <a href="#initheaders" class="auto internal xref">Section 3.1</a>) <span class="bcp14">MUST</span> include the Protection
+<code>initDataList</code> array, as defined in <a href="#initheaders" class="auto internal xref">Section 3.1</a>) <span class="bcp14">MUST</span> include the Protection
 Scheme Information Box ('sinf') containing the Scheme Type Box ('schm')
 and Scheme Information Box ('schi') with the Track Encryption Box ('tenc')
 as specified in <span>[<a href="#CENC" class="cite xref">CENC</a>]</span> Section 6. This enables the subscriber to determine
 the encryption parameters (default_isProtected, default_Per_Sample_IV_Size,
-default_KID) from the initialization segment.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
+default_KID) from the CMAF header.<a href="#section-5.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="clearkey-content-protection">
@@ -1809,7 +1809,7 @@ default_KID) from the initialization segment.<a href="#section-5.2-1" class="pil
 <p id="section-5.3-1">For testing and development scenarios, CMSF supports ClearKey content
 protection using the W3C EME ClearKey mechanism. ClearKey uses the
 Common System ID "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b" and follows
-the DASH-IF ECCP Explicit Clear Key Content Protection (ECCP) model
+the DASH-IF Enhanced Clear Key Content Protection (ECCP) model
 <span>[<a href="#DASHIF-ECCP" class="cite xref">DASHIF-ECCP</a>]</span>.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
 <p id="section-5.3-2">When using ClearKey:<a href="#section-5.3-2" class="pilcrow">¶</a></p>
 <ul class="normal">
@@ -1841,13 +1841,13 @@ compliant with this draft.<a href="#section-6-1" class="pilcrow">¶</a></p>
         <h3 id="name-simulcast-video-tracks-3-al">
 <a href="#section-6.1" class="section-number selfRef">6.1. </a><a href="#name-simulcast-video-tracks-3-al" class="section-name selfRef">Simulcast video tracks - 3 alternate video qualities along with audio</a>
         </h3>
-<p id="section-6.1-1">This example shows catalog for a media producer capable of sending 3
-time-aligned video tracks for high definition, low definition and medium
+<p id="section-6.1-1">This example shows a catalog for a media producer capable of sending 3
+time-aligned video tracks for high definition, medium definition and low
 definition video qualities, along with an audio track.<a href="#section-6.1-1" class="pilcrow">¶</a></p>
 <div class="breakable lang-json sourcecode" id="section-6.1-2">
 <pre>
 {
-  "version": "draft-01",
+  "version": "draft-02",
   "generatedAt": 1746104606044,
   "tracks":[
     {
@@ -1948,7 +1948,7 @@ FairPlay.<a href="#section-6.2-1" class="pilcrow">¶</a></p>
 <div class="breakable lang-json sourcecode" id="section-6.2-2">
 <pre>
 {
-  "version": "draft-01",
+  "version": "draft-02",
   "generatedAt": 1746104606044,
   "contentProtections": [
     {
@@ -2054,7 +2054,7 @@ the ECCP model, suitable for testing and development.<a href="#section-6.3-1" cl
 <div class="lang-json sourcecode" id="section-6.3-2">
 <pre>
 {
-  "version": "draft-01",
+  "version": "draft-02",
   "generatedAt": 1746104606044,
   "contentProtections": [
     {
@@ -2156,15 +2156,15 @@ appear in all capitals, as shown here.<a href="#section-7-1" class="pilcrow">¶<
 <dd class="break"></dd>
 <dt id="LOC">[LOC]</dt>
         <dd>
-<span class="refAuthor">Zanaty, M.</span>, <span class="refAuthor">Nandakumar, S.</span>, and <span class="refAuthor">P. Thatcher</span>, <span class="refTitle">"Low Overhead Media Container"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-moq-loc-02</span>, <time datetime="2026-03-15" class="refDate">15 March 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-moq-loc-02">https://datatracker.ietf.org/doc/html/draft-ietf-moq-loc-02</a>&gt;</span>. </dd>
+<span class="refAuthor">Zanaty, M.</span>, <span class="refAuthor">Nandakumar, S.</span>, and <span class="refAuthor">P. Thatcher</span>, <span class="refTitle">"Low Overhead Media Container"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-moq-loc-05</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-moq-loc-05">https://datatracker.ietf.org/doc/html/draft-ietf-moq-loc-05</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="MoQTransport">[MoQTransport]</dt>
         <dd>
-<span class="refAuthor">Nandakumar, S.</span>, <span class="refAuthor">Vasiliev, V.</span>, <span class="refAuthor">Swett, I.</span>, and <span class="refAuthor">A. Frindell</span>, <span class="refTitle">"Media over QUIC Transport"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-moq-transport-18</span>, <time datetime="2026-05-12" class="refDate">12 May 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-moq-transport-18">https://datatracker.ietf.org/doc/html/draft-ietf-moq-transport-18</a>&gt;</span>. </dd>
+<span class="refAuthor">Nandakumar, S.</span>, <span class="refAuthor">Vasiliev, V.</span>, <span class="refAuthor">Swett, I.</span>, and <span class="refAuthor">A. Frindell</span>, <span class="refTitle">"Media over QUIC Transport"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-moq-transport-23</span>, <time datetime="2026-11-02" class="refDate">2 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-moq-transport-23">https://datatracker.ietf.org/doc/html/draft-ietf-moq-transport-23</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="MSF">[MSF]</dt>
         <dd>
-<span class="refAuthor">Law, W.</span> and <span class="refAuthor">S. Nandakumar</span>, <span class="refTitle">"MOQT Streaming Format"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-moq-msf-01</span>, <time datetime="2026-06-02" class="refDate">2 June 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-moq-msf-01">https://datatracker.ietf.org/doc/html/draft-ietf-moq-msf-01</a>&gt;</span>. </dd>
+<span class="refAuthor">Law, W.</span> and <span class="refAuthor">S. Nandakumar</span>, <span class="refTitle">"MOQT Streaming Format"</span>, <span class="refContent">Work in Progress</span>, <span class="seriesInfo">Internet-Draft, draft-ietf-moq-msf-02</span>, <time datetime="2026-11-15" class="refDate">15 November 2026</time>, <span>&lt;<a href="https://datatracker.ietf.org/doc/html/draft-ietf-moq-msf-02">https://datatracker.ietf.org/doc/html/draft-ietf-moq-msf-02</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC2119">[RFC2119]</dt>
         <dd>
@@ -2185,11 +2185,11 @@ appear in all capitals, as shown here.<a href="#section-7-1" class="pilcrow">¶<
 <dl class="references">
 <dt id="DASH">[DASH]</dt>
         <dd>
-<span class="refAuthor">Standardization, I. O. for.</span>, <span class="refTitle">"Information technology — Dynamic adaptive streaming over HTTP (DASH) — Part 1: Media presentation description and segment formats."</span>, <span class="seriesInfo">ISO/IEC 23009-1:2022</span>, <time datetime="2022-08" class="refDate">August 2022</time>. </dd>
+<span class="refAuthor">Standardization, I. O. for.</span>, <span class="refTitle">"Information technology — Dynamic adaptive streaming over HTTP (DASH) — Part 1: Media presentation description and segment formats"</span>, <span class="seriesInfo">ISO/IEC 23009-1:2022</span>, <time datetime="2022-08" class="refDate">August 2022</time>. </dd>
 <dd class="break"></dd>
 <dt id="DASHIF-ECCP">[DASHIF-ECCP]</dt>
       <dd>
-<span class="refAuthor">Forum, D. I.</span>, <span class="refTitle">"DASH-IF Implementation Guidelines: Encryption and Content Protection (ECCP)"</span>, <time datetime="2023" class="refDate">2023</time>, <span>&lt;<a href="https://dashif.org/docs/DASH-IF-ECCP-v1.0.0.pdf">https://dashif.org/docs/DASH-IF-ECCP-v1.0.0.pdf</a>&gt;</span>. </dd>
+<span class="refAuthor">Forum, D. I.</span>, <span class="refTitle">"DASH-IF Interoperability Points; Part 6: Content Protection"</span>, <time datetime="2022-01" class="refDate">January 2022</time>, <span>&lt;<a href="https://dashif.org/docs/IOP-Guidelines/DASH-IF-IOP-Part6-v5.0.0.pdf">https://dashif.org/docs/IOP-Guidelines/DASH-IF-IOP-Part6-v5.0.0.pdf</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>

@@ -4,8 +4,8 @@
 
 Media Over QUIC                                                   W. Law
 Internet-Draft                                                    Akamai
-Intended status: Informational                          2 September 2026
-Expires: 6 March 2027
+Intended status: Informational                           7 December 2026
+Expires: 10 June 2027
 
 
      CMSF- a CMAF compliant implementation of MOQT Streaming Format
@@ -21,7 +21,7 @@ About This Document
    This note is to be removed before publishing as an RFC.
 
    The latest revision of this draft can be found at https://moq-
-   wg.github.io/cmsf/draft-wilaw-moq-cmsf.html.  Status information for
+   wg.github.io/cmsf/draft-ietf-moq-cmsf.html.  Status information for
    this document may be found at https://datatracker.ietf.org/doc/draft-
    ietf-moq-cmsf/.
 
@@ -48,7 +48,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 6 March 2027.
+   This Internet-Draft will expire on 10 June 2027.
 
 Copyright Notice
 
@@ -136,17 +136,17 @@ Table of Contents
 
 3.2.  Switching sets and tracks
 
-   This specification defines a direct mapping between CMAF Tracks (
-   [CMAF] Section 3.2.1) and MOQT tracks ([MoQTransport] Section 2.3).
+   This specification defines a direct mapping between CMAF Tracks
+   ([CMAF] Section 3.2.1) and MOQT tracks ([MoQTransport] Section 2.4).
 
-   CMAF switching sets are a set of one or more CMAF tracks (3.2.1),
-   where each track is an alternative encoding of the same source
-   content and are constrained to enable seamless track switching
-   (3.3.9).
+   CMAF switching sets are a set of one or more CMAF tracks ([CMAF]
+   Section 3.2.1), where each track is an alternative encoding of the
+   same source content and are constrained to enable seamless track
+   switching ([CMAF] Section 3.3.9).
 
    Each CMAF track in a switching set MUST be transmitted as a separate
    MOQT Track.  The catalog entry for each of these tracks in the
-   switching set MUST carry a Alternate group (altGroup) key with a
+   switching set MUST carry an Alternate group (altGroup) key with a
    common value.
 
    The MOQT Group numbers within these switching set tracks MUST be
@@ -161,10 +161,10 @@ Table of Contents
 
    *  MUST contain at least one Movie Fragment Box (moof) followed by a
       Media Data Box (mdat).  This is equivalent to requiring that each
-      Object hold at least one CMAF Chunk.  The Media Fragment Box
-      (moof) MUST contain a Movie Fragment Header Box (mfhd) and Track
-      Box (trak) with a Track ID (track_ID) matching a Track Box in the
-      initialization fragment.
+      Object hold at least one CMAF Chunk.  The Movie Fragment Box
+      (moof) MUST contain a Movie Fragment Header Box (mfhd) and a Track
+      Fragment Box (traf) whose Track Fragment Header Box (tfhd) has a
+      track_ID matching that of a Track Box (trak) in the CMAF header.
 
    *  MAY contain multiple successive CMAF Chunks.
 
@@ -239,15 +239,15 @@ Table of Contents
    CMSF defines a special instance of an Event Timeline track, termed
    the SAP Type timeline track.  Its purpose is to convey information
    about the distribution of Stream Access Point types and their
-   associated Earlist Presentation Times.
+   associated Earliest Presentation Times.
 
    In the catalog, the SAP-type timeline track MUST include a
-   'packaging' value of 'eventtimeline" and MUST include an 'eventType'
+   'packaging' value of 'eventtimeline' and MUST include an 'eventType'
    value of 'org.ietf.moq.cmsf.sap'.
 
    In the SAP Type timeline JSON payload:
 
-   *  The index reference MUST be 'l' for Location
+   *  The index reference MUST be 'L' for Location
 
    *  The data field is a JSON Array containing two integers.  The first
       integer defines SAP type with an allowed value of 0,1,2 or 3.  The
@@ -263,7 +263,7 @@ Table of Contents
 3.6.2.  SAP-type timeline track example
 
    This shows an example of 30-fps HEVC-encoded content, in which each
-   4s Group beings with SAP-type 2 (i.e., the first picture in the Group
+   4s Group begins with SAP-type 2 (i.e., the first picture in the Group
    is an IDR picture, while there may be one or more pictures in the
    Group following the IDR picture in decoding order but preceding it in
    output order).  After 2 seconds in each Group, there is a SAP-type 3,
@@ -281,19 +281,19 @@ Table of Contents
 
    [
        {
-           "l": [0,0],
+           "L": [0,0],
            "data": [2,0]
        },
        {
-           "l": [0,60],
+           "L": [0,60],
            "data": [3,2100]
        },
        {
-           "l": [1,0],
+           "L": [1,0],
            "data": [2,4000]
        },
        {
-           "l": [1,60],
+           "L": [1,60],
            "data": [3,6100]
        }
    ]
@@ -311,11 +311,10 @@ Table of Contents
    CMSF supports content protection using Common Encryption [CENC] for
    CMAF-packaged media.  This enables interoperability with existing DRM
    ecosystems by reusing the signaling model established by DASH [DASH]
-   and the DASH-IF Encryption and Content Protection (ECCP) guidelines
-   [DASHIF-ECCP].
+   and the DASH-IF content protection guidelines [DASHIF-ECCP].
 
    Content protection in CMSF differs from the encryption scheme defined
-   in [MSF] Section 4.3.  While MSF defines an end-to-end encryption
+   in [MSF] Section 4.4.  While MSF defines an end-to-end encryption
    mechanism using MoQ Secure Objects for LOC-packaged content, CMSF
    uses ISO Common Encryption [CENC] applied at the CMAF media layer.
    In CMSF, the media samples within CMAF chunks are encrypted as
@@ -417,8 +416,8 @@ Table of Contents
                                   Table 4
 
    The ClearKey system ID follows the W3C EME specification and
-   corresponds to the DASH-IF ECCP "Explicit Clear Key Content
-   Protection" mechanism [DASHIF-ECCP].
+   corresponds to the DASH-IF "Enhanced Clear Key Content Protection"
+   (ECCP) mechanism [DASHIF-ECCP].
 
 5.1.1.4.2.  License URL
 
@@ -492,20 +491,20 @@ Table of Contents
 5.2.  Initialization data for protected tracks
 
    For protected CMAF tracks, the initialization data (carried in the
-   catalog initDataList array (as defined in Section 3.1) MUST include
+   catalog initDataList array, as defined in Section 3.1) MUST include
    the Protection Scheme Information Box ('sinf') containing the Scheme
    Type Box ('schm') and Scheme Information Box ('schi') with the Track
    Encryption Box ('tenc') as specified in [CENC] Section 6.  This
    enables the subscriber to determine the encryption parameters
    (default_isProtected, default_Per_Sample_IV_Size, default_KID) from
-   the initialization segment.
+   the CMAF header.
 
 5.3.  ClearKey content protection
 
    For testing and development scenarios, CMSF supports ClearKey content
    protection using the W3C EME ClearKey mechanism.  ClearKey uses the
    Common System ID "1077efec-c0b2-4d02-ace3-3c1e52e2fb4b" and follows
-   the DASH-IF ECCP Explicit Clear Key Content Protection (ECCP) model
+   the DASH-IF Enhanced Clear Key Content Protection (ECCP) model
    [DASHIF-ECCP].
 
    When using ClearKey:
@@ -528,12 +527,12 @@ Table of Contents
 6.1.  Simulcast video tracks - 3 alternate video qualities along with
       audio
 
-   This example shows catalog for a media producer capable of sending 3
-   time-aligned video tracks for high definition, low definition and
-   medium definition video qualities, along with an audio track.
+   This example shows a catalog for a media producer capable of sending
+   3 time-aligned video tracks for high definition, medium definition
+   and low definition video qualities, along with an audio track.
 
    {
-     "version": "draft-01",
+     "version": "draft-02",
      "generatedAt": 1746104606044,
      "tracks":[
        {
@@ -627,7 +626,7 @@ Table of Contents
    PlayReady, and FairPlay.
 
    {
-     "version": "draft-01",
+     "version": "draft-02",
      "generatedAt": 1746104606044,
      "contentProtections": [
        {
@@ -726,7 +725,7 @@ Table of Contents
    following the ECCP model, suitable for testing and development.
 
    {
-     "version": "draft-01",
+     "version": "draft-02",
      "generatedAt": 1746104606044,
      "contentProtections": [
        {
@@ -807,21 +806,21 @@ Table of Contents
 
    [LOC]      Zanaty, M., Nandakumar, S., and P. Thatcher, "Low Overhead
               Media Container", Work in Progress, Internet-Draft, draft-
-              ietf-moq-loc-02, 15 March 2026,
+              ietf-moq-loc-05, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-moq-loc-
-              02>.
+              05>.
 
    [MoQTransport]
               Nandakumar, S., Vasiliev, V., Swett, I., and A. Frindell,
               "Media over QUIC Transport", Work in Progress, Internet-
-              Draft, draft-ietf-moq-transport-18, 12 May 2026,
+              Draft, draft-ietf-moq-transport-23, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-moq-
-              transport-18>.
+              transport-23>.
 
    [MSF]      Law, W. and S. Nandakumar, "MOQT Streaming Format", Work
-              in Progress, Internet-Draft, draft-ietf-moq-msf-01, 2 June
-              2026, <https://datatracker.ietf.org/doc/html/draft-ietf-
-              moq-msf-01>.
+              in Progress, Internet-Draft, draft-ietf-moq-msf-02, 15
+              November 2026, <https://datatracker.ietf.org/doc/html/
+              draft-ietf-moq-msf-02>.
 
    [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
               Requirement Levels", BCP 14, RFC 2119,
@@ -836,13 +835,14 @@ Table of Contents
 
    [DASH]     Standardization, I. O. for., "Information technology —
               Dynamic adaptive streaming over HTTP (DASH) — Part 1:
-              Media presentation description and segment formats.", ISO/
+              Media presentation description and segment formats", ISO/
               IEC 23009-1:2022, August 2022.
 
    [DASHIF-ECCP]
-              Forum, D. I., "DASH-IF Implementation Guidelines:
-              Encryption and Content Protection (ECCP)", 2023,
-              <https://dashif.org/docs/DASH-IF-ECCP-v1.0.0.pdf>.
+              Forum, D. I., "DASH-IF Interoperability Points; Part 6:
+              Content Protection", January 2022,
+              <https://dashif.org/docs/IOP-Guidelines/DASH-IF-IOP-
+              Part6-v5.0.0.pdf>.
 
 Acknowledgments
 
