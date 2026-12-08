@@ -53,6 +53,9 @@ normative:
       ISO/IEC: 23001-7:2024
 
 informative:
+  RFC8126:
+  SecureObjects: I-D.draft-jennings-moq-secure-objects
+  MVFTS: I-D.draft-ugur-moq-fast-switching
   DASH:
     author:
       - name: International Organization for Standardization
@@ -109,6 +112,16 @@ This document describes version 1 of the CMSF streaming format.
 All of the specifications, requirements, and terminology defined in [MSF] apply to
 implementations of this extension unless explicitly noted otherwise in this document.
 
+For tracks with a packaging value of "cmaf", this document departs from [MSF] in the
+following places:
+
+* An MOQT Object carries one or more CMAF chunks rather than a single media sample
+  (see {{objectpackaging}}).
+* When multi-variant track switching is used, a Group MAY contain more than one
+  keyframe (see {{mvfts}}).
+* The absence of the encryptionScheme field does not by itself indicate that the
+  track is unencrypted (see {{msfencryption}}).
+
 # CMAF Packaging
 
 ## Initialization headers {#initheaders}
@@ -116,12 +129,56 @@ A CMAF header is a sequence of CMAF constrained ISO BMFF boxes that do not refer
 media samples, but are associated with a CMAF track and are necessary for initializing
 the decoding of the subsequent CMAF fragments.
 
-The header for a given MOQT Track MUST be added to the catalog by generating an initDataList
-entry with a "type" of "inline", a "data" value of the header encoded using [BASE64] and an
-"id" which is unique across the initDataList items. That "id" value is then inserted as the
-value of an "initRef" property in all tracks which use that header for initialization.
+Every track with a packaging value of "cmaf" MUST carry an "initRef" field ([MSF]
+Section 5.2.14) that references an entry in the catalog "initDataList" ([MSF]
+Section 5.1.7). The "id" of each initDataList entry MUST be unique across the
+initDataList items. Multiple tracks MAY reference the same entry.
 
-## Switching sets and tracks
+CMSF supports all three initDataList types defined by [MSF] Section 5.1.7:
+
+inline:
+: The CMAF header is encoded using [BASE64] and placed in the "data" field of the
+  initDataList entry. This type MAY be used for any track role.
+
+track-property:
+: The CMAF header is carried as raw binary data in the value of the VIDEO_CONFIG
+  (0x0D) or AUDIO_CONFIG (0x0F) Track property, as defined in [MSF] Section 12.2.
+  The "data" field of the initDataList entry holds the property type in hex
+  notation, i.e. "0x0D" or "0x0F". The publisher MUST include the Track property
+  as required by [MSF] Section 12.2.
+
+object-property:
+: The CMAF header is carried as raw binary data in the value of the VIDEO_CONFIG
+  (0x0D) or AUDIO_CONFIG (0x0F) Object property, as defined in [MSF] Section 12.2.
+  The "data" field of the initDataList entry holds the property type in hex
+  notation, i.e. "0x0D" or "0x0F".
+
+[MSF] defines VIDEO_CONFIG only for tracks with a role of "video", and AUDIO_CONFIG
+only for tracks with a role of "audio". Tracks with any other role, such as
+"subtitle" or "caption", MUST use the "inline" type.
+
+A CMAF header carried with the "inline" or "track-property" type MUST remain
+unchanged for the life of the track.
+
+When the "object-property" type is used:
+
+* The publisher MUST include the Object property on the first Object of every
+  Group, so that a subscriber joining at any Group boundary can initialize its
+  decoder. This is stricter than the SHOULD in [MSF] Section 12.2.
+* The CMAF header MUST NOT change within a Group. It MAY change between Groups.
+* A CMAF header received in an Object property applies to that Object and to all
+  following Objects of the track, until a different header is received.
+* A changed CMAF header MUST NOT alter any characteristic of the track that is
+  signaled in the catalog, such as codec, width, height, samplerate or
+  channelConfig. A publisher that needs to change such a characteristic MUST
+  publish a new track.
+
+The "object-property" type lets a publisher refresh initialization data during a
+live broadcast without a catalog update. For example, a refreshed CMAF header can
+carry new 'pssh' boxes or a new default_KID in its 'tenc' box, which supports
+DRM key rotation and license-data updates (see {{protectedinit}}).
+
+## Switching sets and tracks {#switchingsets}
 This specification defines a direct mapping between CMAF Tracks ([CMAF] Section 3.2.1) and
 MOQT tracks ([MoQTransport] Section 2.4).
 
@@ -133,11 +190,12 @@ Each CMAF track in a switching set MUST be transmitted as a separate MOQT Track.
 catalog entry for each of these tracks in the switching set MUST carry an Alternate group
 (altGroup) key with a common value.
 
-The MOQT Group numbers within these switching set tracks MUST be media time-aligned.
-Mandating the track being media time-aligned requires that the presentation time of the
-first media sample contained within the first MOQT Object of each MOQT Group is identical.
+Tracks in a switching set MUST be time-aligned as defined in [MSF] Section 4.2. In
+particular, the render duration of the first media sample contained within the first
+MOQT Object of each equally numbered MOQT Group, after decoding, SHOULD have
+overlapping presentation time across the tracks of the switching set.
 
-## Object Packaging
+## Object Packaging {#objectpackaging}
 
 The payload of each Object is subject to the following requirements:
 
@@ -149,7 +207,7 @@ The payload of each Object is subject to the following requirements:
 * MAY contain multiple successive CMAF Chunks.
 * MUST contain a single track.
 
-## Group Packaging
+## Group Packaging {#grouppackaging}
 
 Each MOQT Group
 
@@ -157,6 +215,64 @@ Each MOQT Group
 * MUST contain one or more contiguous independently coded sequences of media samples.
 * The Group boundary MUST align with a CMAF Fragment boundary. CMAF Fragments and CMAF
   Chunks MUST NOT span Groups.
+
+## Stream mapping {#streammapping}
+
+[MSF] Section 6 states that the mapping of MOQT Objects to MOQT Streams is defined by
+the packaging type of each track. For tracks with a packaging value of "cmaf", the
+mapping is selected per track using the streamMapping key of the packagingMetadata
+field (see {{packagingmetadata}}). The permitted values are:
+
+| streamMapping value |  Description                                                       |
+|:====================|:===================================================================|
+| group               | All MOQT Objects within a MOQT Group are sent in a single MOQT Subgroup, in Object ID order. Default. |
+| object              | Each MOQT Object (one or more CMAF chunks) is sent in its own MOQT Subgroup. |
+
+If the streamMapping key is absent, the value "group" MUST be assumed. A publisher
+MUST signal the streamMapping key when the value is not "group".
+
+When the "group" mapping is used, all MOQT Objects SHOULD be placed on MOQT
+Subgroup 0. This requirement is inherited from [MSF] Section 6 and is repeated here
+for clarity.
+
+The stream mapping does not change the mapping of CMAF chunks to Objects
+({{objectpackaging}}) or of CMAF fragments to Groups ({{grouppackaging}}).
+
+Subscribers MUST support both the "group" and "object" mappings.
+
+All tracks that share an altGroup value MUST use the same streamMapping value, so that
+switching between tracks of a switching set never changes the transport mapping. A
+publisher that offers the same content with both mappings therefore publishes
+separate tracks for each mapping, in separate alternate groups. Since [MSF] requires
+all tracks within a render group to share the same targetLatency and buffers values,
+those tracks would normally also be placed in separate render groups.
+
+This version of the specification does not define the delivery of "cmaf" Objects in
+MOQT datagrams.
+
+## Multi-variant track switching {#mvfts}
+
+Multi-variant fast track switching, as defined in [MSF] Section 4.3 and Section 6.3,
+applies to tracks with a packaging value of "cmaf". Background on the technique is
+given in [MVFTS]. A publisher using it MUST follow [MSF] Section 4.3, with the
+following clarifications:
+
+* The keyframeSpacing field ([MSF] Section 5.2.46) MUST give the number of MOQT
+  Objects in each Group of the track. Since a "cmaf" Object can hold more than one
+  media sample, this is a count of Objects, not of frames.
+* A Group MAY contain more than one CMAF fragment, and therefore more than one
+  keyframe. This relaxes the requirement in [MSF] Section 4.3 that a Group contain
+  only one keyframe. Keyframes after the first Object of a Group are not join points
+  for the purpose of the switch-point calculation in [MSF] Section 6.3.2. In this
+  case, keyframeSpacing signals the maximum gap between join points, i.e. the Group
+  length. For example, if Objects each hold 500 ms of media, a 6 s Group made of two
+  3 s GOPs contains 12 Objects and signals a keyframeSpacing of 12, the value that
+  would be signaled for a single 6 s GOP.
+* Each Group of the track MUST contain exactly keyframeSpacing Objects.
+* All Objects of all tracks in the alternate group MUST have the same media
+  duration. Without this, Object counts in tracks with different keyframeSpacing
+  values do not correspond to the same media time, and the switch-point calculation
+  in [MSF] Section 6.3.2 gives incorrect results.
 
 ## Catalog description
 
@@ -170,6 +286,41 @@ to include one new entry, as defined in Table 1 below:
 
 Every Track entry in a CMSF catalog carrying CMAF-packaged media data MUST declare a
 "packaging" type value of "cmaf".
+
+### Required fields per packaging and role {#requiredfields}
+[MSF] Section 5.2.4.1 defines the track fields that are required for each pair of
+packaging and role values, and asks specifications defining new packaging values to
+extend that table. This specification adds the following rows:
+
+| Packaging | Role             | Also required                                     |
+|:==========|:=================|:==================================================|
+| cmaf      | audio            | codec, bitrate, samplerate, channelConfig, initRef |
+| cmaf      | video            | codec, bitrate, framerate, initRef                |
+| cmaf      | audiodescription | codec, samplerate, channelConfig, lang, initRef   |
+| cmaf      | signlanguage     | codec, framerate, initRef                         |
+
+The initRef field is required on every track with a packaging value of "cmaf",
+including roles not listed above (see {{initheaders}}). The keyframeSpacing field is
+additionally required when multi-variant track switching is used (see {{mvfts}}).
+
+### Packaging metadata {#packagingmetadata}
+[MSF] Section 5.2.5 defines the packagingMetadata track field, whose permitted keys are
+defined by the specification for the packaging value in use. For a packaging value of
+"cmaf", the following key is defined:
+
+| Key            | Permitted values  |   Definition          |
+|:===============|:==================|:======================|
+| streamMapping  | group, object     | {{streammapping}}     |
+
+The packagingMetadata field MAY be omitted when the streamMapping value is "group". It
+MUST be present, carrying the streamMapping key, when the streamMapping value is
+"object". For example:
+
+~~~json
+"packagingMetadata": "streamMapping=object"
+~~~
+
+Subscribers MUST ignore any other key, as required by [MSF] Section 5.2.5.
 
 ### Max SAP starting types
 This specification adds two track-level catalog fields, as defined in Table 2 below:
@@ -192,23 +343,50 @@ A number indicating the maximum SAP type the MOQT Objects in the track start wit
 ## Event Timelines
 
 ### SAP Type timeline {#saptypetimeline}
-CMSF defines a special instance of an Event Timeline track, termed the SAP Type timeline
-track. Its purpose is to convey information about the distribution of Stream Access Point
-types and their associated Earliest Presentation Times.
-
-In the catalog, the SAP-type timeline track MUST include a 'packaging' value of 'eventtimeline'
-and MUST include an 'eventType' value of 'org.ietf.moq.cmsf.sap'.
+CMSF defines a special instance of an Event Timeline track ([MSF] Section 8), termed the
+SAP Type timeline track. Its purpose is to convey information about the distribution of
+Stream Access Point types and their associated Earliest Presentation Times.
 
 In the SAP Type timeline JSON payload:
 
-* The index reference MUST be 'L' for Location
+* The index reference MUST be 'L' for Location.
 * The data field is a JSON Array containing two integers. The first integer defines SAP type
   with an allowed value of 0,1,2 or 3. The value 0 indicates that the Object does not start
   with an ISOBMFF stream access point. The value equal to 1, 2, or 3 indicates that the Object
   begins with a stream access point of SAP type 1, 2, or 3, respectively. When the Object is
   the first Object in the Group, the value MUST be equal to 1 or 2. The second integer defines
-  the earliest media presentation timestamp, rounded to the nearest millisecond, of all media
-  samples in the Object defined by the Location of that record.
+  the earliest media presentation timestamp, expressed as the floor in integral milliseconds,
+  of all media samples in the Object defined by the Location of that record. This matches the
+  precision of the media timeline defined in [MSF] Section 7.1.1.
+
+No header data is defined for this event type. Publishers MUST NOT send the
+MSF_EVENT_TIMELINE_HEADER Track property ([MSF] Section 12.3.1) on a SAP Type timeline
+track, and subscribers MUST ignore it if present.
+
+### SAP Type timeline catalog requirements
+In the catalog, the SAP Type timeline track:
+
+* MUST include a 'packaging' value of 'eventtimeline'.
+* MUST include an 'eventType' value of 'org.ietf.moq.cmsf.sap'.
+* MUST include a 'depends' field ([MSF] Section 5.2.15) holding exactly one String
+  element, which is the name of the media track whose Objects the timeline describes.
+  Since the Locations in the timeline refer to Groups and Objects of that track, a SAP
+  Type timeline track describes exactly one media track.
+
+### SAP Type timeline updating
+[MSF] Section 8.4 states that the mapping of Event Timeline payloads to MOQT Groups is
+defined by the eventType. For the 'org.ietf.moq.cmsf.sap' event type, the timeline is
+consumed as a sequence:
+
+* The publisher SHOULD publish an independent timeline in the first Object of each
+  Group of the SAP Type timeline track. The independent timeline SHOULD contain the
+  records for all Objects of the media track that are accessible at that point.
+* The publisher MAY publish incremental updates in the second and subsequent Objects
+  of each Group. An incremental update contains only the records added since the
+  previous Object of that Group.
+* If the media track carries an accessibleWindowTime field ([MSF] Section 5.2.45), the
+  publisher SHOULD NOT include records for Objects outside that window, and
+  subscribers MUST apply the window before requesting Objects based on the timeline.
 
 ### SAP-type timeline track example
 This shows an example of 30-fps HEVC-encoded content, in which each 4s Group begins with
@@ -262,7 +440,7 @@ content protection guidelines [DASHIF-ECCP].
 
 Content protection in CMSF differs from the encryption scheme defined in
 [MSF] Section 4.4. While MSF defines an end-to-end encryption mechanism
-using MoQ Secure Objects for LOC-packaged content, CMSF uses ISO Common
+using MoQ Secure Objects [SecureObjects], CMSF uses ISO Common
 Encryption [CENC] applied at the CMAF media layer. In CMSF, the media
 samples within CMAF chunks are encrypted as specified by [CENC], and the
 DRM signaling is carried in the catalog rather than in per-object headers.
@@ -277,11 +455,41 @@ to the application layer. This hardware-level protection is a requirement
 for high-value content distribution and is not achievable with
 application-layer encryption schemes alone.
 
+## Relationship to MSF encryption fields {#msfencryption}
+
+For tracks with a packaging value of "cmaf":
+
+* Common Encryption is signaled only by the contentProtectionRefIDs field (see
+  {{contentprotectionrefids}}). The encryptionScheme field ([MSF] Section 5.2.38)
+  MUST NOT be used to signal Common Encryption.
+* The encryptionScheme field, and its associated cipherSuite, keyId and trackBaseKey
+  fields ([MSF] Section 4.4.1), signal only an object-level scheme, such as MoQ Secure
+  Objects [SecureObjects], applied to the MOQT Object payload.
+* The two mechanisms are independent and MAY be used together on the same track. In
+  that case the subscriber first removes the object-level protection, as signaled by
+  encryptionScheme, and then processes the resulting CENC-protected CMAF chunks.
+* A track is unencrypted only when both the encryptionScheme and the
+  contentProtectionRefIDs fields are absent. This replaces, for "cmaf" tracks, the
+  statement in [MSF] Section 5.2.38 that the absence of encryptionScheme means the
+  track content is unencrypted.
+
 ## Content Protection catalog fields
 
 Content protection information is signaled in the catalog at two levels:
 a root-level `contentProtections` array containing DRM system descriptions,
 and track-level references to those descriptions.
+
+This specification adds the following root-level catalog field:
+
+| Field               |  Name                  |  Definition               |
+|:====================|:=======================|:==========================|
+| Content Protections | contentProtections     | {{contentprotections}}    |
+
+and the following track-level catalog field:
+
+| Field                             |  Name                    |  Definition                   |
+|:==================================|:=========================|:==============================|
+| Content Protection Reference IDs  | contentProtectionRefIDs  | {{contentprotectionrefids}}   |
 
 ### Content Protections {#contentprotections}
 Location: R    Required: Optional   JSON Type: Array
@@ -291,7 +499,14 @@ Each object describes a single DRM system configuration. Content protection
 information MUST NOT be duplicated at the track level; all tracks reference
 the root-level entries.
 
-Each Content Protection object contains the following fields:
+Each Content Protection object (Location: CP) contains the following fields:
+
+| Field         |  Name         |  Definition       |
+|:==============|:==============|:==================|
+| Reference ID  | refID         | {{refid}}         |
+| Default KIDs  | defaultKID    | {{defaultkid}}    |
+| Scheme        | scheme        | {{scheme}}        |
+| DRM System    | drmSystem     | {{drmsystem}}     |
 
 #### Reference ID {#refid}
 Location: CP    Required: Required   JSON Type: String
@@ -333,7 +548,16 @@ scheme.
 Location: CP    Required: Required   JSON Type: Object
 
 An object describing the DRM system associated with this content protection
-entry. It contains the following fields:
+entry. It (Location: DS) contains the following fields:
+
+| Field              |  Name        |  Definition       |
+|:===================|:=============|:==================|
+| System ID          | systemID     | {{systemid}}      |
+| License URL        | laURL        | {{laurl}}         |
+| Certificate URL    | certURL      | {{certurl}}       |
+| Authorization URL  | authzURL     | {{authzurl}}      |
+| PSSH               | pssh         | {{pssh}}          |
+| Robustness         | robustness   | {{robustness}}    |
 
 ##### System ID {#systemid}
 Location: DS    Required: Required   JSON Type: String
@@ -408,17 +632,24 @@ using Common Encryption [CENC] and the subscriber MUST acquire appropriate
 licenses before decryption.
 
 When this field is absent, the track content is not protected by Common
-Encryption.
+Encryption. See {{msfencryption}} for how this field relates to the
+encryptionScheme field.
 
-## Initialization data for protected tracks
+## Initialization data for protected tracks {#protectedinit}
 
-For protected CMAF tracks, the initialization data (carried in the catalog
-`initDataList` array, as defined in {{initheaders}}) MUST include the Protection
-Scheme Information Box ('sinf') containing the Scheme Type Box ('schm')
-and Scheme Information Box ('schi') with the Track Encryption Box ('tenc')
-as specified in [CENC] Section 6. This enables the subscriber to determine
-the encryption parameters (default_isProtected, default_Per_Sample_IV_Size,
-default_KID) from the CMAF header.
+For protected CMAF tracks, the CMAF header, however it is carried (see
+{{initheaders}}), MUST include the Protection Scheme Information Box ('sinf')
+containing the Scheme Type Box ('schm') and Scheme Information Box ('schi') with
+the Track Encryption Box ('tenc') as specified in [CENC] Section 6. This enables
+the subscriber to determine the encryption parameters (default_isProtected,
+default_Per_Sample_IV_Size, default_KID) from the CMAF header.
+
+When the CMAF header is carried with the "object-property" type, the publisher MAY
+change the default_KID and the 'pssh' boxes it contains between Groups, for example
+to rotate keys. The values in the most recently received CMAF header govern the
+decryption of the Objects it applies to. The defaultKID and pssh values in the
+catalog describe the values in effect when the catalog was generated; the publisher
+SHOULD publish a catalog update when they change.
 
 ## ClearKey content protection {#clearkey}
 
@@ -452,7 +683,8 @@ compliant with this draft.
 
 This example shows a catalog for a media producer capable of sending 3
 time-aligned video tracks for high definition, medium definition and low
-definition video qualities, along with an audio track.
+definition video qualities, along with an audio track. No track carries a
+packagingMetadata field, so all tracks use the default "group" stream mapping.
 
 ~~~json
 {
@@ -482,9 +714,9 @@ definition video qualities, along with an audio track.
       "targetLatency": 2000,
       "initRef": "init-md",
       "role": "video",
-      "codec":"avc1.64001e",
-      "width":720,
-      "height":640,
+      "codec":"avc1.64001f",
+      "width":1280,
+      "height":720,
       "bitrate":3000000,
       "framerate":30,
       "altGroup":1
@@ -543,6 +775,187 @@ definition video qualities, along with an audio track.
 }
 ~~~
 
+## Low-latency tracks with per-Object stream mapping and multi-variant switching
+
+This example shows three video tracks in one alternate group, each using the
+"object" stream mapping so that every CMAF chunk travels in its own MOQT Subgroup.
+Each Object holds a single-frame CMAF chunk at 30 fps, so all Objects in the
+alternate group have the same duration. The tracks have dissimilar Group lengths
+and use multi-variant track switching:
+
+* "hd" uses 6 s Groups, each made of two 3 s GOPs, and signals a keyframeSpacing
+  of 180 (the Objects in a 6 s Group), as described in {{mvfts}}.
+* "md" uses 2 s Groups with one GOP each (keyframeSpacing 60).
+* "sd" uses 1 s Groups with one GOP each (keyframeSpacing 30).
+
+The audio track is not in the alternate group and uses the default "group" mapping.
+
+~~~json
+{
+  "version": "draft-02",
+  "generatedAt": 1746104606044,
+  "tracks":[
+    {
+      "name": "hd",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "packagingMetadata": "streamMapping=object",
+      "isLive": true,
+      "targetLatency": 800,
+      "initRef": "init-hd",
+      "role": "video",
+      "codec":"avc1.640028",
+      "width":1920,
+      "height":1080,
+      "bitrate":5000000,
+      "framerate":30,
+      "maxGopDuration":3000,
+      "maxGroupDuration":6000,
+      "keyframeSpacing":180,
+      "altGroup":1
+    },
+    {
+      "name": "md",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "packagingMetadata": "streamMapping=object",
+      "isLive": true,
+      "targetLatency": 800,
+      "initRef": "init-md",
+      "role": "video",
+      "codec":"avc1.64001f",
+      "width":1280,
+      "height":720,
+      "bitrate":3000000,
+      "framerate":30,
+      "maxGopDuration":2000,
+      "maxGroupDuration":2000,
+      "keyframeSpacing":60,
+      "altGroup":1
+    },
+    {
+      "name": "sd",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "packagingMetadata": "streamMapping=object",
+      "isLive": true,
+      "targetLatency": 800,
+      "initRef": "init-sd",
+      "role": "video",
+      "codec":"avc1.64001e",
+      "width":640,
+      "height":360,
+      "bitrate":800000,
+      "framerate":30,
+      "maxGopDuration":1000,
+      "maxGroupDuration":1000,
+      "keyframeSpacing":30,
+      "altGroup":1
+    },
+    {
+      "name": "audio",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "isLive": true,
+      "targetLatency": 800,
+      "initRef": "init-audio",
+      "role": "audio",
+      "codec":"mp4a.40.2",
+      "samplerate":48000,
+      "channelConfig":"2",
+      "bitrate":128000
+    }
+   ],
+  "initDataList": [
+    {
+      "id": "init-hd",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    },
+    {
+      "id": "init-md",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    },
+    {
+      "id": "init-sd",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    },
+    {
+      "id": "init-audio",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    }
+  ]
+}
+~~~
+
+## Video with a SAP Type timeline
+
+This example shows a catalog with an HEVC video track, an audio track, and a SAP
+Type timeline track describing the video track. The video track defines a 5 minute
+accessible window, which also bounds the records of the SAP Type timeline.
+
+~~~json
+{
+  "version": "draft-02",
+  "generatedAt": 1746104606044,
+  "tracks":[
+    {
+      "name": "video",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "isLive": true,
+      "targetLatency": 2000,
+      "accessibleWindowTime": 300000,
+      "initRef": "init-video",
+      "role": "video",
+      "codec":"hvc1.1.6.L123.B0",
+      "width":1920,
+      "height":1080,
+      "bitrate":4000000,
+      "framerate":30,
+      "maxGrpSapStartingType":2,
+      "maxObjSapStartingType":3
+    },
+    {
+      "name": "audio",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "isLive": true,
+      "targetLatency": 2000,
+      "initRef": "init-audio",
+      "role": "audio",
+      "codec":"mp4a.40.2",
+      "samplerate":48000,
+      "channelConfig":"2",
+      "bitrate":128000
+    },
+    {
+      "name": "video-sap",
+      "packaging": "eventtimeline",
+      "role": "eventtimeline",
+      "isLive": true,
+      "eventType": "org.ietf.moq.cmsf.sap",
+      "mimeType": "application/json",
+      "depends": ["video"]
+    }
+   ],
+  "initDataList": [
+    {
+      "id": "init-video",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    },
+    {
+      "id": "init-audio",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    }
+  ]
+}
+~~~
 
 ## DRM-protected video with audio
 
@@ -551,13 +964,19 @@ unprotected audio track. The video track is encrypted using CBCS and
 references three content protection entries: Widevine, PlayReady, and
 FairPlay.
 
+The video track carries its CMAF header in the VIDEO_CONFIG Object property
+("object-property" type), so that the publisher can refresh the 'pssh' boxes or
+rotate the default_KID at a Group boundary without a catalog update. The audio
+track carries its CMAF header once, in the AUDIO_CONFIG Track property
+("track-property" type).
+
 ~~~json
 {
   "version": "draft-02",
   "generatedAt": 1746104606044,
   "contentProtections": [
     {
-      "refID": "1",
+      "refID": "widevine",
       "defaultKID": [
         "01234567-89ab-cdef-0123-456789abcdef"
       ],
@@ -571,7 +990,7 @@ FairPlay.
       }
     },
     {
-      "refID": "2",
+      "refID": "playready",
       "defaultKID": [
         "01234567-89ab-cdef-0123-456789abcdef"
       ],
@@ -581,11 +1000,12 @@ FairPlay.
         "laURL": {
           "url": "https://playready-license.example.com/auth"
         },
-        "pssh": "AAACvnBzc2gAAAAAmgTweZhAQoar..."
+        "pssh": "AAACvnBzc2gAAAAAmgTweZhAQoar...",
+        "robustness": "3000"
       }
     },
     {
-      "refID": "3",
+      "refID": "fairplay",
       "defaultKID": [
         "01234567-89ab-cdef-0123-456789abcdef"
       ],
@@ -610,13 +1030,13 @@ FairPlay.
       "role": "video",
       "renderGroup": 1,
       "altGroup": 1,
-      "initRef": "1",
+      "initRef": "init-video",
       "codec": "avc3.4D401F",
       "framerate": 25,
       "bitrate": 581905,
       "width": 1280,
       "height": 720,
-      "contentProtectionRefIDs": ["1", "2", "3"]
+      "contentProtectionRefIDs": ["widevine","playready","fairplay"]
     },
     {
       "name": "audio",
@@ -625,7 +1045,7 @@ FairPlay.
       "buffers": {"target":1500},
       "role": "audio",
       "renderGroup": 1,
-      "initRef": "2",
+      "initRef": "init-audio",
       "codec": "mp4a.40.5",
       "samplerate": 48000,
       "channelConfig": "2",
@@ -634,14 +1054,14 @@ FairPlay.
   ],
   "initDataList": [
     {
-      "id": "1",
-      "type": "inline",
-      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQAA..."
+      "id": "init-video",
+      "type": "object-property",
+      "data": "0x0D"
     },
     {
-      "id": "2",
-      "type": "inline",
-      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQAA..."
+      "id": "init-audio",
+      "type": "track-property",
+      "data": "0x0F"
     }
   ]
 }
@@ -658,7 +1078,7 @@ the ECCP model, suitable for testing and development.
   "generatedAt": 1746104606044,
   "contentProtections": [
     {
-      "refID": "1",
+      "refID": "clearkey",
       "defaultKID": [
         "01234567-89ab-cdef-0123-456789abcdef"
       ],
@@ -687,7 +1107,7 @@ the ECCP model, suitable for testing and development.
       "bitrate": 5000000,
       "width": 1920,
       "height": 1080,
-      "contentProtectionRefIDs": ["1"]
+      "contentProtectionRefIDs": ["clearkey"]
     }
   ],
   "initDataList": [
@@ -708,12 +1128,79 @@ the ECCP model, suitable for testing and development.
 
 # Security Considerations
 
-TODO Security
+CMSF inherits the security considerations of [MSF] Section 13, which in turn
+inherits those of [MoQTransport]. This section describes additional
+considerations that apply to CMSF.
+
+Catalog integrity:
+: The CMSF catalog carries content protection signaling, including license,
+  certificate and authorization URLs and PSSH data. An attacker able to modify
+  a catalog in transit or in a relay cache could redirect license or
+  authorization requests, together with any tokens or client data they carry,
+  to an endpoint of the attacker's choosing, or could remove or alter content
+  protection references. The catalog protections recommended in [MSF]
+  Section 13.1 apply. Subscribers SHOULD only send license, certificate and
+  authorization requests over HTTPS. DRM license servers need to authenticate
+  the requests they receive, rather than rely on the catalog to restrict
+  access.
+
+Exposure of DRM signaling:
+: Catalogs are routinely cached and forwarded by relays. The content protection
+  fields defined in {{contentprotection}} do not carry content keys, but they
+  reveal which DRM systems, key IDs and license services protect the content.
+  Publishers that need to keep this information from relays SHOULD protect the
+  catalog end-to-end, as described in [MSF] Section 13.1.
+
+Scope of Common Encryption:
+: [CENC] protects media sample data only. The CMAF boxes that describe the
+  samples, such as 'moof', 'traf' and 'trun', remain in the clear, as do the
+  sizes and timing of Objects and the data in a SAP Type timeline track. These
+  reveal information about the content to any party on the path, including
+  relays. Where this is a concern, CMSF tracks can additionally be protected at
+  the Object level, as described in {{msfencryption}}.
+
+Initialization data in properties:
+: A CMAF header carried with the "track-property" or "object-property" type
+  (see {{initheaders}}) is not protected by [CENC], and it is not encrypted by
+  [SecureObjects], which encrypts only the Object payload and private
+  properties. Unless the property is otherwise integrity protected, a relay
+  able to alter it could change the encryption parameters or 'pssh' data presented to the
+  subscriber's DRM system, causing playback failure or license requests for
+  unintended keys. Subscribers SHOULD treat CMAF headers received in properties
+  as untrusted input, in the same way as catalog fields.
+
+ClearKey:
+: With ClearKey content protection ({{clearkey}}), content keys are delivered to
+  and handled by the application, not by a protected Content Decryption Module.
+  ClearKey therefore provides no protection against a client that is able to
+  observe application memory, and MUST NOT be used where commercial-grade
+  content protection is required. It is intended for testing and development
+  only.
+
+Resource exhaustion:
+: The "object" stream mapping ({{streammapping}}) opens one MOQT Subgroup, and
+  hence one stream, per Object. For tracks with short Objects this can create
+  a large number of concurrent streams at relays and subscribers. The resource
+  exhaustion considerations of [MSF] Section 13.7 apply, and relays and
+  subscribers SHOULD apply limits on concurrent streams.
 
 
 # IANA Considerations
 
-This document has no IANA actions.
+This document requests IANA to register the following entry in the "MSF Event
+Timeline Types" registry established by [MSF] Section 14.2, according to the
+Expert Review policy [RFC8126]:
+
+* Event Type: org.ietf.moq.cmsf.sap
+* Description: SAP Type timeline. Conveys the Stream Access Point type and
+  Earliest Presentation Time of each Object of a CMAF-packaged media track.
+* Change Controller: IETF
+* Specification: This document, {{saptypetimeline}}
+
+[MSF] does not establish a registry of packaging values or of packagingMetadata
+keys. The "cmaf" packaging value and the "streamMapping" packagingMetadata key for
+that packaging value are defined directly by this document, and require no IANA
+action. This document defines no new MSF Property Types.
 
 
 --- back
