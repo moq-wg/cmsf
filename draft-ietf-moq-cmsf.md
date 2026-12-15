@@ -235,6 +235,8 @@ When the "group" mapping is used, all MOQT Objects SHOULD be placed on MOQT
 Subgroup 0. This requirement is inherited from [MSF] Section 6 and is repeated here
 for clarity.
 
+When the "object" mapping is used, the Subgroup ID of each MOQT Subgroup MUST be equal to the Object ID of the MOQT Object it carries.
+
 The stream mapping does not change the mapping of CMAF chunks to Objects
 ({{objectpackaging}}) or of CMAF fragments to Groups ({{grouppackaging}}).
 
