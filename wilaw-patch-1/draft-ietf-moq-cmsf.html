@@ -1343,7 +1343,7 @@ the decoding of the subsequent CMAF fragments.<a href="#section-3.1-1" class="pi
 Section 5.2.14) that references an entry in the catalog "initDataList" (<span>[<a href="#MSF" class="cite xref">MSF</a>]</span>
 Section 5.1.7). The "id" of each initDataList entry <span class="bcp14">MUST</span> be unique across the
 initDataList items. Multiple tracks <span class="bcp14">MAY</span> reference the same entry.<a href="#section-3.1-2" class="pilcrow">¶</a></p>
-<p id="section-3.1-3">CMSF supports all three initDataList types defined by <span>[<a href="#MSF" class="cite xref">MSF</a>]</span> Section 5.1.7:<a href="#section-3.1-3" class="pilcrow">¶</a></p>
+<p id="section-3.1-3">CMSF supports two of the initDataList types defined by <span>[<a href="#MSF" class="cite xref">MSF</a>]</span> Section 5.1.7:<a href="#section-3.1-3" class="pilcrow">¶</a></p>
 <span class="break"></span><dl class="dlParallel" id="section-3.1-4">
           <dt id="section-3.1-4.1">inline:</dt>
           <dd style="margin-left: 1.5em" id="section-3.1-4.2">
@@ -1359,46 +1359,14 @@ The "data" field of the initDataList entry holds the property type in hex
 notation, i.e. "0x0D" or "0x0F". The publisher <span class="bcp14">MUST</span> include the Track property
 as required by <span>[<a href="#MSF" class="cite xref">MSF</a>]</span> Section 12.2.<a href="#section-3.1-4.4.1" class="pilcrow">¶</a></p>
 </dd>
-          <dd class="break"></dd>
-<dt id="section-3.1-4.5">object-property:</dt>
-          <dd style="margin-left: 1.5em" id="section-3.1-4.6">
-            <p id="section-3.1-4.6.1">The CMAF header is carried as raw binary data in the value of the VIDEO_CONFIG
-(0x0D) or AUDIO_CONFIG (0x0F) Object property, as defined in <span>[<a href="#MSF" class="cite xref">MSF</a>]</span> Section 12.2.
-The "data" field of the initDataList entry holds the property type in hex
-notation, i.e. "0x0D" or "0x0F".<a href="#section-3.1-4.6.1" class="pilcrow">¶</a></p>
-</dd>
         <dd class="break"></dd>
 </dl>
-<p id="section-3.1-5"><span>[<a href="#MSF" class="cite xref">MSF</a>]</span> defines VIDEO_CONFIG only for tracks with a role of "video", and AUDIO_CONFIG
+<p id="section-3.1-5">Tracks with a packaging value of "cmaf" <span class="bcp14">MUST NOT</span> use the "object-property" type.<a href="#section-3.1-5" class="pilcrow">¶</a></p>
+<p id="section-3.1-6"><span>[<a href="#MSF" class="cite xref">MSF</a>]</span> defines VIDEO_CONFIG only for tracks with a role of "video", and AUDIO_CONFIG
 only for tracks with a role of "audio". Tracks with any other role, such as
-"subtitle" or "caption", <span class="bcp14">MUST</span> use the "inline" type.<a href="#section-3.1-5" class="pilcrow">¶</a></p>
-<p id="section-3.1-6">A CMAF header carried with the "inline" or "track-property" type <span class="bcp14">MUST</span> remain
-unchanged for the life of the track.<a href="#section-3.1-6" class="pilcrow">¶</a></p>
-<p id="section-3.1-7">When the "object-property" type is used:<a href="#section-3.1-7" class="pilcrow">¶</a></p>
-<ul class="normal">
-<li class="normal" id="section-3.1-8.1">
-            <p id="section-3.1-8.1.1">The publisher <span class="bcp14">MUST</span> include the Object property on the first Object of every
-Group, so that a subscriber joining at any Group boundary can initialize its
-decoder. This is stricter than the <span class="bcp14">SHOULD</span> in <span>[<a href="#MSF" class="cite xref">MSF</a>]</span> Section 12.2.<a href="#section-3.1-8.1.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.1-8.2">
-            <p id="section-3.1-8.2.1">The CMAF header <span class="bcp14">MUST NOT</span> change within a Group. It <span class="bcp14">MAY</span> change between Groups.<a href="#section-3.1-8.2.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.1-8.3">
-            <p id="section-3.1-8.3.1">A CMAF header received in an Object property applies to that Object and to all
-following Objects of the track, until a different header is received.<a href="#section-3.1-8.3.1" class="pilcrow">¶</a></p>
-</li>
-          <li class="normal" id="section-3.1-8.4">
-            <p id="section-3.1-8.4.1">A changed CMAF header <span class="bcp14">MUST NOT</span> alter any characteristic of the track that is
-signaled in the catalog, such as codec, width, height, samplerate or
-channelConfig. A publisher that needs to change such a characteristic <span class="bcp14">MUST</span>
-publish a new track.<a href="#section-3.1-8.4.1" class="pilcrow">¶</a></p>
-</li>
-        </ul>
-<p id="section-3.1-9">The "object-property" type lets a publisher refresh initialization data during a
-live broadcast without a catalog update. For example, a refreshed CMAF header can
-carry new 'pssh' boxes or a new default_KID in its 'tenc' box, which supports
-DRM key rotation and license-data updates (see <a href="#protectedinit" class="auto internal xref">Section 5.3</a>).<a href="#section-3.1-9" class="pilcrow">¶</a></p>
+"subtitle" or "caption", <span class="bcp14">MUST</span> use the "inline" type.<a href="#section-3.1-6" class="pilcrow">¶</a></p>
+<p id="section-3.1-7">A CMAF header <span class="bcp14">MUST</span> remain unchanged for the life of the track. A publisher that
+needs a different CMAF header <span class="bcp14">MUST</span> publish a new track.<a href="#section-3.1-7" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="switchingsets">
@@ -2290,12 +2258,6 @@ containing the Scheme Type Box ('schm') and Scheme Information Box ('schi') with
 the Track Encryption Box ('tenc') as specified in <span>[<a href="#CENC" class="cite xref">CENC</a>]</span> Section 6. This enables
 the subscriber to determine the encryption parameters (default_isProtected,
 default_Per_Sample_IV_Size, default_KID) from the CMAF header.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
-<p id="section-5.3-2">When the CMAF header is carried with the "object-property" type, the publisher <span class="bcp14">MAY</span>
-change the default_KID and the 'pssh' boxes it contains between Groups, for example
-to rotate keys. The values in the most recently received CMAF header govern the
-decryption of the Objects it applies to. The defaultKID and pssh values in the
-catalog describe the values in effect when the catalog was generated; the publisher
-<span class="bcp14">SHOULD</span> publish a catalog update when they change.<a href="#section-5.3-2" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="clearkey">
@@ -2649,11 +2611,8 @@ accessible window, which also bounds the records of the SAP Type timeline.<a hre
 unprotected audio track. The video track is encrypted using CBCS and
 references three content protection entries: Widevine, PlayReady, and
 FairPlay.<a href="#section-6.4-1" class="pilcrow">¶</a></p>
-<p id="section-6.4-2">The video track carries its CMAF header in the VIDEO_CONFIG Object property
-("object-property" type), so that the publisher can refresh the 'pssh' boxes or
-rotate the default_KID at a Group boundary without a catalog update. The audio
-track carries its CMAF header once, in the AUDIO_CONFIG Track property
-("track-property" type).<a href="#section-6.4-2" class="pilcrow">¶</a></p>
+<p id="section-6.4-2">Both tracks carry their CMAF header in a Track property ("track-property" type):
+VIDEO_CONFIG for the video track and AUDIO_CONFIG for the audio track.<a href="#section-6.4-2" class="pilcrow">¶</a></p>
 <div class="breakable lang-json sourcecode" id="section-6.4-3">
 <pre>
 {
@@ -2740,7 +2699,7 @@ track carries its CMAF header once, in the AUDIO_CONFIG Track property
   "initDataList": [
     {
       "id": "init-video",
-      "type": "object-property",
+      "type": "track-property",
       "data": "0x0D"
     },
     {
@@ -2869,7 +2828,7 @@ the Object level, as described in <a href="#msfencryption" class="auto internal 
         <dd class="break"></dd>
 <dt id="section-8-2.7">Initialization data in properties:</dt>
         <dd style="margin-left: 1.5em" id="section-8-2.8">
-          <p id="section-8-2.8.1">A CMAF header carried with the "track-property" or "object-property" type
+          <p id="section-8-2.8.1">A CMAF header carried with the "track-property" type
 (see <a href="#initheaders" class="auto internal xref">Section 3.1</a>) is not protected by <span>[<a href="#CENC" class="cite xref">CENC</a>]</span>, and it is not encrypted by
 <span>[<a href="#SecureObjects" class="cite xref">SecureObjects</a>]</span>, which encrypts only the Object payload and private
 properties. Unless the property is otherwise integrity protected, a relay
