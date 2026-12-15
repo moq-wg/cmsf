@@ -4,8 +4,8 @@
 
 Media Over QUIC                                                   W. Law
 Internet-Draft                                                    Akamai
-Intended status: Informational                           8 December 2026
-Expires: 11 June 2027
+Intended status: Informational                          15 December 2026
+Expires: 18 June 2027
 
 
      CMSF- a CMAF compliant implementation of MOQT Streaming Format
@@ -48,7 +48,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 11 June 2027.
+   This Internet-Draft will expire on 18 June 2027.
 
 Copyright Notice
 
@@ -287,6 +287,10 @@ Table of Contents
    When the "group" mapping is used, all MOQT Objects SHOULD be placed
    on MOQT Subgroup 0.  This requirement is inherited from [MSF]
    Section 6 and is repeated here for clarity.
+
+   When the "object" mapping is used, the Subgroup ID of each MOQT
+   Subgroup MUST be equal to the Object ID of the MOQT Object it
+   carries.
 
    The stream mapping does not change the mapping of CMAF chunks to
    Objects (Section 3.3) or of CMAF fragments to Groups (Section 3.4).
