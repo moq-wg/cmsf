@@ -134,7 +134,7 @@ Section 5.2.14) that references an entry in the catalog "initDataList" ([MSF]
 Section 5.1.7). The "id" of each initDataList entry MUST be unique across the
 initDataList items. Multiple tracks MAY reference the same entry.
 
-CMSF supports all three initDataList types defined by [MSF] Section 5.1.7:
+CMSF supports two of the initDataList types defined by [MSF] Section 5.1.7:
 
 inline:
 : The CMAF header is encoded using [BASE64] and placed in the "data" field of the
@@ -147,36 +147,14 @@ track-property:
   notation, i.e. "0x0D" or "0x0F". The publisher MUST include the Track property
   as required by [MSF] Section 12.2.
 
-object-property:
-: The CMAF header is carried as raw binary data in the value of the VIDEO_CONFIG
-  (0x0D) or AUDIO_CONFIG (0x0F) Object property, as defined in [MSF] Section 12.2.
-  The "data" field of the initDataList entry holds the property type in hex
-  notation, i.e. "0x0D" or "0x0F".
+Tracks with a packaging value of "cmaf" MUST NOT use the "object-property" type.
 
 [MSF] defines VIDEO_CONFIG only for tracks with a role of "video", and AUDIO_CONFIG
 only for tracks with a role of "audio". Tracks with any other role, such as
 "subtitle" or "caption", MUST use the "inline" type.
 
-A CMAF header carried with the "inline" or "track-property" type MUST remain
-unchanged for the life of the track.
-
-When the "object-property" type is used:
-
-* The publisher MUST include the Object property on the first Object of every
-  Group, so that a subscriber joining at any Group boundary can initialize its
-  decoder. This is stricter than the SHOULD in [MSF] Section 12.2.
-* The CMAF header MUST NOT change within a Group. It MAY change between Groups.
-* A CMAF header received in an Object property applies to that Object and to all
-  following Objects of the track, until a different header is received.
-* A changed CMAF header MUST NOT alter any characteristic of the track that is
-  signaled in the catalog, such as codec, width, height, samplerate or
-  channelConfig. A publisher that needs to change such a characteristic MUST
-  publish a new track.
-
-The "object-property" type lets a publisher refresh initialization data during a
-live broadcast without a catalog update. For example, a refreshed CMAF header can
-carry new 'pssh' boxes or a new default_KID in its 'tenc' box, which supports
-DRM key rotation and license-data updates (see {{protectedinit}}).
+A CMAF header MUST remain unchanged for the life of the track. A publisher that
+needs a different CMAF header MUST publish a new track.
 
 ## Switching sets and tracks {#switchingsets}
 This specification defines a direct mapping between CMAF Tracks ([CMAF] Section 3.2.1) and
@@ -646,13 +624,6 @@ the Track Encryption Box ('tenc') as specified in [CENC] Section 6. This enables
 the subscriber to determine the encryption parameters (default_isProtected,
 default_Per_Sample_IV_Size, default_KID) from the CMAF header.
 
-When the CMAF header is carried with the "object-property" type, the publisher MAY
-change the default_KID and the 'pssh' boxes it contains between Groups, for example
-to rotate keys. The values in the most recently received CMAF header govern the
-decryption of the Objects it applies to. The defaultKID and pssh values in the
-catalog describe the values in effect when the catalog was generated; the publisher
-SHOULD publish a catalog update when they change.
-
 ## ClearKey content protection {#clearkey}
 
 For testing and development scenarios, CMSF supports ClearKey content
@@ -966,11 +937,8 @@ unprotected audio track. The video track is encrypted using CBCS and
 references three content protection entries: Widevine, PlayReady, and
 FairPlay.
 
-The video track carries its CMAF header in the VIDEO_CONFIG Object property
-("object-property" type), so that the publisher can refresh the 'pssh' boxes or
-rotate the default_KID at a Group boundary without a catalog update. The audio
-track carries its CMAF header once, in the AUDIO_CONFIG Track property
-("track-property" type).
+Both tracks carry their CMAF header in a Track property ("track-property" type):
+VIDEO_CONFIG for the video track and AUDIO_CONFIG for the audio track.
 
 ~~~json
 {
@@ -1057,7 +1025,7 @@ track carries its CMAF header once, in the AUDIO_CONFIG Track property
   "initDataList": [
     {
       "id": "init-video",
-      "type": "object-property",
+      "type": "track-property",
       "data": "0x0D"
     },
     {
@@ -1162,7 +1130,7 @@ Scope of Common Encryption:
   the Object level, as described in {{msfencryption}}.
 
 Initialization data in properties:
-: A CMAF header carried with the "track-property" or "object-property" type
+: A CMAF header carried with the "track-property" type
   (see {{initheaders}}) is not protected by [CENC], and it is not encrypted by
   [SecureObjects], which encrypts only the Object payload and private
   properties. Unless the property is otherwise integrity protected, a relay
