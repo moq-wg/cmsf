@@ -134,9 +134,6 @@ Table of Contents
    *  An MOQT Object carries one or more CMAF chunks rather than a
       single media sample (see Section 3.3).
 
-   *  When multi-variant track switching is used, a Group MAY contain
-      more than one keyframe (see Section 3.6).
-
    *  The absence of the encryptionScheme field does not by itself
       indicate that the track is unencrypted (see Section 5.1).
 
@@ -294,17 +291,6 @@ Table of Contents
       Object can hold more than one media sample, this is a count of
       Objects, not of frames.
 
-   *  A Group MAY contain more than one CMAF fragment, and therefore
-      more than one keyframe.  This relaxes the requirement in [MSF]
-      Section 4.3 that a Group contain only one keyframe.  Keyframes
-      after the first Object of a Group are not join points for the
-      purpose of the switch-point calculation in [MSF] Section 6.3.2.
-      In this case, keyframeSpacing signals the maximum gap between join
-      points, i.e. the Group length.  For example, if Objects each hold
-      500 ms of media, a 6 s Group made of two 3 s GOPs contains 12
-      Objects and signals a keyframeSpacing of 12, the value that would
-      be signaled for a single 6 s GOP.
-
    *  Each Group of the track MUST contain exactly keyframeSpacing
       Objects.
 
@@ -312,7 +298,12 @@ Table of Contents
       same media duration.  Without this, Object counts in tracks with
       different keyframeSpacing values do not correspond to the same
       media time, and the switch-point calculation in [MSF]
-      Section 6.3.2 gives incorrect results.
+      Section 6.3.2 gives incorrect results.  This constrains the
+      duration of Objects, not the frame rate of the tracks.  For
+      example, a 50 fps track and a 25 fps track in the same alternate
+      group can meet it by carrying two frames per Object in the 50 fps
+      track and one frame per Object in the 25 fps track, so that every
+      Object holds 40 ms of media.
 
 3.7.  Catalog description
 
@@ -423,7 +414,7 @@ Table of Contents
    CMSF defines a special instance of an Event Timeline track ([MSF]
    Section 8), termed the SAP Type timeline track.  Its purpose is to
    convey information about the distribution of Stream Access Point
-   types and their associated Earliest Presentation Times.
+   types and their associated presentation times.
 
    In the SAP Type timeline JSON payload:
 
@@ -436,10 +427,18 @@ Table of Contents
       the Object begins with a stream access point of SAP type 1, 2, or
       3, respectively.  When the Object is the first Object in the
       Group, the value MUST be equal to 1 or 2.  The second integer
-      defines the earliest media presentation timestamp, expressed as
-      the floor in integral milliseconds, of all media samples in the
-      Object defined by the Location of that record.  This matches the
-      precision of the media timeline defined in [MSF] Section 7.1.1.
+      defines a media presentation time, expressed as the floor in
+      integral milliseconds.  This matches the precision of the media
+      timeline defined in [MSF] Section 7.1.1.  When the SAP type is 1,
+      2 or 3, the second integer is T_SAP ([ISOBMFF] Annex I) of the
+      stream access point that starts the Object, i.e. the earliest
+      presentation time T such that all media samples with a
+      presentation time of T or later can be correctly decoded when
+      decoding starts at that stream access point.  A subscriber joining
+      at that Object can start presentation at T_SAP.  For SAP types 1
+      and 2, T_SAP is equal to T_EPT of the stream access point.  When
+      the SAP type is 0, the second integer is the earliest presentation
+      time of all media samples in the Object.
 
    No header data is defined for this event type.  Publishers MUST NOT
    send the MSF_EVENT_TIMELINE_HEADER Track property ([MSF]
@@ -483,22 +482,24 @@ Table of Contents
 
 3.8.4.  SAP-type timeline track example
 
-   This shows an example of 30-fps HEVC-encoded content, in which each
-   4s Group begins with SAP-type 2 (i.e., the first picture in the Group
-   is an IDR picture, while there may be one or more pictures in the
-   Group following the IDR picture in decoding order but preceding it in
-   output order).  After 2 seconds in each Group, there is a SAP-type 3,
-   i.e., a CRA picture, which is associated with one or more Random
-   Access Skipped Leading (RASL) pictures.  A small buffer of frames (10
-   frames at 30 fps) is skipped/discarded (RASL pictures) when the
-   streaming session starts from the SAP-type 3 location.  In this
-   example, the EPT is the presentation time of the first picture after
-   the RASL pictures in decoding order; all pictures after the RASL
-   pictures can be fully correctly decoded and are thus presentable when
-   the streaming session starts from the SAP-type 3 location.  Note that
-   if the streaming session starts from the start of the Group, then
-   these RASL pictures can be fully correctly decoded and are thus
-   presentable.
+   This shows an example of 30-fps HEVC-encoded content with one frame
+   per Object, in which each 4 s Group is one CMAF fragment that begins
+   with SAP-type 2 (i.e., the first picture in the Group is an IDR
+   picture, while there may be one or more pictures following the IDR
+   picture in decoding order but preceding it in output order).  After 2
+   seconds in each Group, at Object 60, the encoder starts a new coded
+   video sequence with a second IDR picture, which is also a SAP of type
+   2.  A CMAF fragment may contain more than one coded video sequence,
+   so this stays within the fragment, and a subscriber joining at Object
+   60 starts on a sync sample.  For each record, the second integer is
+   T_SAP: since the leading pictures that are presented before each IDR
+   picture follow it in decoding order, T_SAP is earlier than the
+   presentation time of the IDR picture itself.
+
+   A SAP of type 3, such as an HEVC CRA picture, is also permitted after
+   the first Object of a Group.  A subscriber joining there starts on a
+   sample that is not a sync sample, which some players cannot use as a
+   starting point.
 
    [
        {
@@ -507,7 +508,7 @@ Table of Contents
        },
        {
            "L": [0,60],
-           "data": [3,2100]
+           "data": [2,2000]
        },
        {
            "L": [1,0],
@@ -515,7 +516,7 @@ Table of Contents
        },
        {
            "L": [1,60],
-           "data": [3,6100]
+           "data": [2,6000]
        }
    ]
 
@@ -944,9 +945,7 @@ Table of Contents
    duration.  The tracks have dissimilar Group lengths and use multi-
    variant track switching:
 
-   *  "hd" uses 6 s Groups, each made of two 3 s GOPs, and signals a
-      keyframeSpacing of 180 (the Objects in a 6 s Group), as described
-      in Section 3.6.
+   *  "hd" uses 6 s Groups with one GOP each (keyframeSpacing 180).
 
    *  "md" uses 2 s Groups with one GOP each (keyframeSpacing 60).
 
@@ -973,7 +972,7 @@ Table of Contents
          "height":1080,
          "bitrate":5000000,
          "framerate":30,
-         "maxGopDuration":3000,
+         "maxGopDuration":6000,
          "maxGroupDuration":6000,
          "keyframeSpacing":180,
          "altGroup":1
@@ -1080,7 +1079,7 @@ Table of Contents
          "bitrate":4000000,
          "framerate":30,
          "maxGrpSapStartingType":2,
-         "maxObjSapStartingType":3
+         "maxObjSapStartingType":2
        },
        {
          "name": "audio",
@@ -1383,6 +1382,10 @@ Table of Contents
               Multimedia application format (MPEG-A) — Part 19: Common
               media application format (CMAF) for segmented media",
               October 2021.
+
+   [ISOBMFF]  Standardization, I. O. for., "Information technology —
+              Coding of audio-visual objects — Part 12: ISO base media
+              file format", ISO/IEC 14496-12:2022, January 2022.
 
    [LOC]      Zanaty, M., Nandakumar, S., and P. Thatcher, "Low Overhead
               Media Container", Work in Progress, Internet-Draft, draft-
