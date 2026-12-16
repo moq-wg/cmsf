@@ -1049,7 +1049,7 @@ svg {
 </tr></thead>
 <tfoot><tr>
 <td class="left">Law</td>
-<td class="center">Expires 10 June 2027</td>
+<td class="center">Expires 19 June 2027</td>
 <td class="right">[Page]</td>
 </tr></tfoot>
 </table>
@@ -1062,12 +1062,12 @@ svg {
 <dd class="internet-draft">draft-ietf-moq-cmsf-latest</dd>
 <dt class="label-published">Published:</dt>
 <dd class="published">
-<time datetime="2026-12-07" class="published">7 December 2026</time>
+<time datetime="2026-12-16" class="published">16 December 2026</time>
     </dd>
 <dt class="label-intended-status">Intended Status:</dt>
 <dd class="intended-status">Informational</dd>
 <dt class="label-expires">Expires:</dt>
-<dd class="expires"><time datetime="2027-06-10">10 June 2027</time></dd>
+<dd class="expires"><time datetime="2027-06-19">19 June 2027</time></dd>
 <dt class="label-authors">Author:</dt>
 <dd class="authors">
 <div class="author">
@@ -1118,7 +1118,7 @@ for carrying CMAF-packaged media.<a href="#section-abstract-1" class="pilcrow">�
         time. It is inappropriate to use Internet-Drafts as reference
         material or to cite them other than as "work in progress."<a href="#section-boilerplate.1-3" class="pilcrow">¶</a></p>
 <p id="section-boilerplate.1-4">
-        This Internet-Draft will expire on 10 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
+        This Internet-Draft will expire on 19 June 2027.<a href="#section-boilerplate.1-4" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="copyright">
@@ -1177,6 +1177,9 @@ for carrying CMAF-packaged media.<a href="#section-abstract-1" class="pilcrow">�
                   <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5.2.2">
                     <p id="section-toc.1-1.3.2.5.2.2.1"><a href="#section-3.5.2" class="auto internal xref">3.5.2</a>.  <a href="#name-max-sap-starting-types" class="internal xref">Max SAP starting types</a></p>
 </li>
+                  <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.5.2.3">
+                    <p id="section-toc.1-1.3.2.5.2.3.1"><a href="#section-3.5.3" class="auto internal xref">3.5.3</a>.  <a href="#name-inband-event-messages" class="internal xref">Inband event messages</a></p>
+</li>
                 </ul>
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.3.2.6">
@@ -1228,6 +1231,9 @@ for carrying CMAF-packaged media.<a href="#section-abstract-1" class="pilcrow">�
 </li>
               <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.3">
                 <p id="section-toc.1-1.6.2.3.1"><a href="#section-6.3" class="auto internal xref">6.3</a>.  <a href="#name-clearkey-protected-video" class="internal xref">ClearKey-protected video</a></p>
+</li>
+              <li class="compact toc ulBare ulEmpty" id="section-toc.1-1.6.2.4">
+                <p id="section-toc.1-1.6.2.4.1"><a href="#section-6.4" class="auto internal xref">6.4</a>.  <a href="#name-video-with-inband-event-mes" class="internal xref">Video with inband event messages</a></p>
 </li>
             </ul>
 </li>
@@ -1448,6 +1454,98 @@ to include one new entry, as defined in Table 1 below:<a href="#section-3.5.1-1"
 </div>
 </section>
 </div>
+<div id="emsg">
+<section id="section-3.5.3">
+          <h4 id="name-inband-event-messages">
+<a href="#section-3.5.3" class="section-number selfRef">3.5.3. </a><a href="#name-inband-event-messages" class="section-name selfRef">Inband event messages</a>
+          </h4>
+<p id="section-3.5.3-1">CMAF fragments may carry Event Message boxes (emsg) <span>[<a href="#CMAF" class="cite xref">CMAF</a>]</span>, which convey timed metadata
+such as ad insertion cues or ID3 tags in-band with the media. This specification adds one
+track-level catalog field, as defined in Table 3 below, that tells a subscriber about event
+messages a track may carry:<a href="#section-3.5.3-1" class="pilcrow">¶</a></p>
+<table class="center" id="table-3">
+            <caption><a href="#table-3" class="selfRef">Table 3</a></caption>
+<thead>
+              <tr>
+                <th class="text-left" rowspan="1" colspan="1">Field</th>
+                <th class="text-left" rowspan="1" colspan="1">Name</th>
+                <th class="text-left" rowspan="1" colspan="1">Definition</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="text-left" rowspan="1" colspan="1">Inband event messages</td>
+                <td class="text-left" rowspan="1" colspan="1">emsg</td>
+                <td class="text-left" rowspan="1" colspan="1">
+                  <a href="#emsgfield" class="auto internal xref">Section 3.5.3.1</a>
+</td>
+              </tr>
+            </tbody>
+          </table>
+<div id="emsgfield">
+<section id="section-3.5.3.1">
+            <h5 id="name-inband-event-messages-2">
+<a href="#section-3.5.3.1" class="section-number selfRef">3.5.3.1. </a><a href="#name-inband-event-messages-2" class="section-name selfRef">Inband event messages</a>
+            </h5>
+<p id="section-3.5.3.1-1">Location: T    Required: Optional   JSON Type: Array<a href="#section-3.5.3.1-1" class="pilcrow">¶</a></p>
+<p id="section-3.5.3.1-2">An array of JSON Objects, each of which identifies one type of event message that <span class="bcp14">MAY</span>
+be present in the track. Each Object contains the following fields:<a href="#section-3.5.3.1-2" class="pilcrow">¶</a></p>
+<span class="break"></span><dl class="dlParallel" id="section-3.5.3.1-3">
+              <dt id="section-3.5.3.1-3.1">schemeIdUri:</dt>
+              <dd style="margin-left: 1.5em" id="section-3.5.3.1-3.2">
+                <p id="section-3.5.3.1-3.2.1">A String that identifies the scheme of the event message. It is matched against the
+scheme_id_uri field of the Event Message box. This field is required.<a href="#section-3.5.3.1-3.2.1" class="pilcrow">¶</a></p>
+</dd>
+              <dd class="break"></dd>
+<dt id="section-3.5.3.1-3.3">value:</dt>
+              <dd style="margin-left: 1.5em" id="section-3.5.3.1-3.4">
+                <p id="section-3.5.3.1-3.4.1">A String that identifies a value within the scheme. It is matched against the value
+field of the Event Message box. This field is optional. If it is absent, the entry
+matches Event Message boxes with that schemeIdUri and any value. A value of "" matches
+only Event Message boxes whose value field is empty.<a href="#section-3.5.3.1-3.4.1" class="pilcrow">¶</a></p>
+</dd>
+            <dd class="break"></dd>
+</dl>
+<p id="section-3.5.3.1-4">The following rules apply:<a href="#section-3.5.3.1-4" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.5.3.1-5.1">
+                <p id="section-3.5.3.1-5.1.1">The emsg field <span class="bcp14">MUST NOT</span> be present on a track whose packaging value is not "cmaf".<a href="#section-3.5.3.1-5.1.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-3.5.3.1-5.2">
+                <p id="section-3.5.3.1-5.2.1">If present, the array <span class="bcp14">MUST</span> contain at least one entry. Two entries <span class="bcp14">MUST NOT</span> have the
+same schemeIdUri and value. An entry without a value already covers every value of its
+scheme, so it <span class="bcp14">MUST NOT</span> be combined with another entry that has the same schemeIdUri.<a href="#section-3.5.3.1-5.2.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-3.5.3.1-5.3">
+                <p id="section-3.5.3.1-5.3.1">The emsg field is a hint to the subscriber and is not an exhaustive list. A track <span class="bcp14">MAY</span>
+carry Event Message boxes that do not match any entry in its emsg field, and a track
+without an emsg field <span class="bcp14">MAY</span> carry Event Message boxes. A subscriber <span class="bcp14">MUST NOT</span> conclude
+from the catalog that a track carries no Event Message boxes of a given scheme.<a href="#section-3.5.3.1-5.3.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-3.5.3.1-5.4">
+                <p id="section-3.5.3.1-5.4.1">The presence of an entry does not require that the track carry any matching Event
+Message boxes.<a href="#section-3.5.3.1-5.4.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-3.5.3.1-5.5">
+                <p id="section-3.5.3.1-5.5.1">Event Message boxes are carried within the Object payload, in the positions allowed
+by <span>[<a href="#CMAF" class="cite xref">CMAF</a>]</span>, and are part of the CMAF chunk that they precede.<a href="#section-3.5.3.1-5.5.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-3.5.3.1-5.6">
+                <p id="section-3.5.3.1-5.6.1">Tracks that share an altGroup value <span class="bcp14">MAY</span> declare different emsg entries and carry
+different events. A subscriber that needs the events declared on a particular track
+can use the catalog to decide which track to subscribe to.<a href="#section-3.5.3.1-5.6.1" class="pilcrow">¶</a></p>
+</li>
+              <li class="normal" id="section-3.5.3.1-5.7">
+                <p id="section-3.5.3.1-5.7.1">A subscriber <span class="bcp14">MAY</span> ignore Event Message boxes whose scheme it does not support.<a href="#section-3.5.3.1-5.7.1" class="pilcrow">¶</a></p>
+</li>
+            </ul>
+<p id="section-3.5.3.1-6">Event Message boxes are visible only to subscribers of the track that carries them. A
+publisher that needs to deliver timed metadata independently of a media track can use an
+Event Timeline track as defined in <span>[<a href="#MSF" class="cite xref">MSF</a>]</span>.<a href="#section-3.5.3.1-6" class="pilcrow">¶</a></p>
+</section>
+</div>
+</section>
+</div>
 </section>
 </div>
 <div id="event-timelines">
@@ -1612,8 +1710,8 @@ present, each identifies a key used to encrypt a different set of samples
 <p id="section-5.1.1.3-1">Location: CP    Required: Required   JSON Type: String<a href="#section-5.1.1.3-1" class="pilcrow">¶</a></p>
 <p id="section-5.1.1.3-2">The Common Encryption protection scheme as defined in <span>[<a href="#CENC" class="cite xref">CENC</a>]</span>. Allowed
 values are:<a href="#section-5.1.1.3-2" class="pilcrow">¶</a></p>
-<table class="center" id="table-3">
-              <caption><a href="#table-3" class="selfRef">Table 3</a></caption>
+<table class="center" id="table-4">
+              <caption><a href="#table-4" class="selfRef">Table 4</a></caption>
 <thead>
                 <tr>
                   <th class="text-left" rowspan="1" colspan="1">Name</th>
@@ -1660,8 +1758,8 @@ entry. It contains the following fields:<a href="#section-5.1.1.4-2" class="pilc
               </h6>
 <p id="section-5.1.1.4.1-1">Location: DS    Required: Required   JSON Type: String<a href="#section-5.1.1.4.1-1" class="pilcrow">¶</a></p>
 <p id="section-5.1.1.4.1-2">The DRM System ID expressed as a UUID string. Well-known system IDs include:<a href="#section-5.1.1.4.1-2" class="pilcrow">¶</a></p>
-<table class="center" id="table-4">
-                <caption><a href="#table-4" class="selfRef">Table 4</a></caption>
+<table class="center" id="table-5">
+                <caption><a href="#table-5" class="selfRef">Table 5</a></caption>
 <thead>
                   <tr>
                     <th class="text-left" rowspan="1" colspan="1">DRM System</th>
@@ -2115,6 +2213,102 @@ the ECCP model, suitable for testing and development.<a href="#section-6.3-1" cl
   ]
 }
 </pre><a href="#section-6.3-2" class="pilcrow">¶</a>
+</div>
+</section>
+</div>
+<div id="video-with-inband-event-messages">
+<section id="section-6.4">
+        <h3 id="name-video-with-inband-event-mes">
+<a href="#section-6.4" class="section-number selfRef">6.4. </a><a href="#name-video-with-inband-event-mes" class="section-name selfRef">Video with inband event messages</a>
+        </h3>
+<p id="section-6.4-1">This example shows a catalog with two video tracks in an alternate group and an audio
+track. Both video tracks may carry SCTE-35 splice information in binary form, with any
+value. Only the "hd" track also declares ID3 timed metadata, with an empty value, so a
+subscriber that needs the ID3 data knows to subscribe to "hd". The audio track has no
+emsg field.<a href="#section-6.4-1" class="pilcrow">¶</a></p>
+<div class="breakable lang-json sourcecode" id="section-6.4-2">
+<pre>
+{
+  "version": "draft-02",
+  "generatedAt": 1746104606044,
+  "tracks":[
+    {
+      "name": "hd",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "isLive": true,
+      "targetLatency": 2000,
+      "initRef": "init-hd",
+      "role": "video",
+      "codec":"avc1.640028",
+      "width":1920,
+      "height":1080,
+      "bitrate":5000000,
+      "framerate":30,
+      "altGroup":1,
+      "emsg": [
+        {
+          "schemeIdUri": "urn:scte:scte35:2013:bin"
+        },
+        {
+          "schemeIdUri": "https://aomedia.org/emsg/ID3",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "sd",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "isLive": true,
+      "targetLatency": 2000,
+      "initRef": "init-sd",
+      "role": "video",
+      "codec":"avc1.64001e",
+      "width":640,
+      "height":360,
+      "bitrate":800000,
+      "framerate":30,
+      "altGroup":1,
+      "emsg": [
+        {
+          "schemeIdUri": "urn:scte:scte35:2013:bin"
+        }
+      ]
+    },
+    {
+      "name": "audio",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "isLive": true,
+      "targetLatency": 2000,
+      "initRef": "init-audio",
+      "role": "audio",
+      "codec":"mp4a.40.2",
+      "samplerate":48000,
+      "channelConfig":"2",
+      "bitrate":128000
+    }
+   ],
+  "initDataList": [
+    {
+      "id": "init-hd",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    },
+    {
+      "id": "init-sd",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    },
+    {
+      "id": "init-audio",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    }
+  ]
+}
+</pre><a href="#section-6.4-2" class="pilcrow">¶</a>
 </div>
 </section>
 </div>
