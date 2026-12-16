@@ -1673,8 +1673,8 @@ Since draft-ietf-moq-cmsf-01
 
    *  Added Security Considerations.
 
-   *  IANA Considerations: registered the "org.ietf.moq.cmsf.sap" event
-      timeline type.
+   *  IANA Considerations: requested registration of the
+      "org.ietf.moq.cmsf.sap" event timeline type.
 
    *  Examples: corrected the resolution of the "md" track in the
       simulcast example.  Added examples for low-latency per-Object
