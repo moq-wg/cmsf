@@ -189,6 +189,55 @@ Location: T    Required: Optional   JSON Type: Number
 
 A number indicating the maximum SAP type the MOQT Objects in the track start with.
 
+### Inband event messages {#emsg}
+CMAF fragments may carry Event Message boxes (emsg) [CMAF], which convey timed metadata
+such as ad insertion cues or ID3 tags in-band with the media. This specification adds one
+track-level catalog field, as defined in Table 3 below, that tells a subscriber about event
+messages a track may carry:
+
+| Field                  |  Name       |           Definition      |
+|:=======================|:============|:==========================|
+| Inband event messages  | emsg        | {{emsgfield}}             |
+
+#### Inband event messages {#emsgfield}
+Location: T    Required: Optional   JSON Type: Array
+
+An array of JSON Objects, each of which identifies one type of event message that MAY
+be present in the track. Each Object contains the following fields:
+
+schemeIdUri:
+: A String that identifies the scheme of the event message. It is matched against the
+  scheme_id_uri field of the Event Message box. This field is required.
+
+value:
+: A String that identifies a value within the scheme. It is matched against the value
+  field of the Event Message box. This field is optional. If it is absent, the entry
+  matches Event Message boxes with that schemeIdUri and any value. A value of "" matches
+  only Event Message boxes whose value field is empty.
+
+The following rules apply:
+
+* The emsg field MUST NOT be present on a track whose packaging value is not "cmaf".
+* If present, the array MUST contain at least one entry. Two entries MUST NOT have the
+  same schemeIdUri and value. An entry without a value already covers every value of its
+  scheme, so it MUST NOT be combined with another entry that has the same schemeIdUri.
+* The emsg field is a hint to the subscriber and is not an exhaustive list. A track MAY
+  carry Event Message boxes that do not match any entry in its emsg field, and a track
+  without an emsg field MAY carry Event Message boxes. A subscriber MUST NOT conclude
+  from the catalog that a track carries no Event Message boxes of a given scheme.
+* The presence of an entry does not require that the track carry any matching Event
+  Message boxes.
+* Event Message boxes are carried within the Object payload, in the positions allowed
+  by [CMAF], and are part of the CMAF chunk that they precede.
+* Tracks that share an altGroup value MAY declare different emsg entries and carry
+  different events. A subscriber that needs the events declared on a particular track
+  can use the catalog to decide which track to subscribe to.
+* A subscriber MAY ignore Event Message boxes whose scheme it does not support.
+
+Event Message boxes are visible only to subscribers of the track that carries them. A
+publisher that needs to deliver timed metadata independently of a media track can use an
+Event Timeline track as defined in [MSF].
+
 ## Event Timelines
 
 ### SAP Type timeline {#saptypetimeline}
@@ -695,6 +744,97 @@ the ECCP model, suitable for testing and development.
       "id": "init-video",
       "type": "inline",
       "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQAA..."
+    }
+  ]
+}
+~~~
+
+## Video with inband event messages
+
+This example shows a catalog with two video tracks in an alternate group and an audio
+track. Both video tracks may carry SCTE-35 splice information in binary form, with any
+value. Only the "hd" track also declares ID3 timed metadata, with an empty value, so a
+subscriber that needs the ID3 data knows to subscribe to "hd". The audio track has no
+emsg field.
+
+~~~json
+{
+  "version": "draft-02",
+  "generatedAt": 1746104606044,
+  "tracks":[
+    {
+      "name": "hd",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "isLive": true,
+      "targetLatency": 2000,
+      "initRef": "init-hd",
+      "role": "video",
+      "codec":"avc1.640028",
+      "width":1920,
+      "height":1080,
+      "bitrate":5000000,
+      "framerate":30,
+      "altGroup":1,
+      "emsg": [
+        {
+          "schemeIdUri": "urn:scte:scte35:2013:bin"
+        },
+        {
+          "schemeIdUri": "https://aomedia.org/emsg/ID3",
+          "value": ""
+        }
+      ]
+    },
+    {
+      "name": "sd",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "isLive": true,
+      "targetLatency": 2000,
+      "initRef": "init-sd",
+      "role": "video",
+      "codec":"avc1.64001e",
+      "width":640,
+      "height":360,
+      "bitrate":800000,
+      "framerate":30,
+      "altGroup":1,
+      "emsg": [
+        {
+          "schemeIdUri": "urn:scte:scte35:2013:bin"
+        }
+      ]
+    },
+    {
+      "name": "audio",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "isLive": true,
+      "targetLatency": 2000,
+      "initRef": "init-audio",
+      "role": "audio",
+      "codec":"mp4a.40.2",
+      "samplerate":48000,
+      "channelConfig":"2",
+      "bitrate":128000
+    }
+   ],
+  "initDataList": [
+    {
+      "id": "init-hd",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    },
+    {
+      "id": "init-sd",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    },
+    {
+      "id": "init-audio",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
     }
   ]
 }
