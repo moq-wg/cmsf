@@ -1313,7 +1313,7 @@ Expert Review policy [RFC8126]:
 
 * Event Type: org.ietf.moq.cmsf.sap
 * Description: SAP Type timeline. Conveys the Stream Access Point type and
-  Earliest Presentation Time of each Object of a CMAF-packaged media track.
+  associated presentation time of each Object of a CMAF-packaged media track.
 * Change Controller: IETF
 * Specification: This document, {{saptypetimeline}}
 
@@ -1325,7 +1325,51 @@ action. This document defines no new MSF Property Types.
 
 --- back
 
+# Change Log
+{:numbered="false"}
+
+RFC Editor's Note: Please remove this section prior to publication of a final version of this document.
+
+## Since draft-ietf-moq-cmsf-01
+{:numbered="false"}
+
+* Aligned with [MSF] draft-02, [MoQTransport] draft-23 and [LOC] draft-05, and
+  updated all section references to those drafts. The "version" field in all catalog
+  examples is now "draft-02".
+* Added a list of the places where CMSF departs from [MSF].
+* Initialization headers: initRef is now required on every "cmaf" track. CMAF headers
+  may be carried with the "inline" or "track-property" initDataList types, but not
+  "object-property". A CMAF header must remain unchanged for the life of a track.
+* Switching sets: time alignment now follows [MSF] Section 4.2.
+* Added the required catalog fields for each "cmaf" packaging and role pair.
+* Added stream mapping, signaled with the new "streamMapping" packagingMetadata key.
+  It selects either one Subgroup per Group ("group", the default) or one Subgroup per
+  Object ("object").
+* Added rules for using multi-variant track switching with "cmaf" tracks.
+* Added the "emsg" track field, which signals the Event Message boxes that a track
+  may carry.
+* SAP Type timeline: the time value is now T_SAP, expressed as the floor in
+  milliseconds. Added catalog requirements and update rules. Corrected the example
+  so that its mid-Group join point is an IDR picture (SAP type 2).
+* Added a section on URL usage for CMSF catalogs.
+* Content protection:
+  * Defined how contentProtectionRefIDs relates to the MSF encryptionScheme field.
+    CENC and object-level encryption may be used together on the same track.
+  * Changed the ClearKey system ID to the DASH-IF Clear Key system ID
+    "e2719d58-a985-b3c9-781a-b030af78d30e".
+  * Corrected the cbcs rationale.
+* Added Security Considerations.
+* IANA Considerations: registered the "org.ietf.moq.cmsf.sap" event timeline type.
+* Examples: corrected the resolution of the "md" track in the simulcast example.
+  Added examples for low-latency per-Object stream mapping with multi-variant
+  switching, a SAP Type timeline catalog, and inband event messages. Corrected IDs
+  in the DRM and ClearKey examples.
+* Added normative reference [ISOBMFF] and informative references [SecureObjects],
+  [MVFTS] and [RFC8126].
+* Editorial fixes throughout.
+
 # Acknowledgments
 {:numbered="false"}
 
-TODO acknowledge.
+The author would like to thank Gwendal Simon, Torbjörn Einarsson and Ye-Kui Wang
+for their reviews and contributions to this document.
