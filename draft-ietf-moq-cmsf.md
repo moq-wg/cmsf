@@ -1360,7 +1360,7 @@ RFC Editor's Note: Please remove this section prior to publication of a final ve
     "e2719d58-a985-b3c9-781a-b030af78d30e".
   * Corrected the cbcs rationale.
 * Added Security Considerations.
-* IANA Considerations: registered the "org.ietf.moq.cmsf.sap" event timeline type.
+* IANA Considerations: requested registration of the "org.ietf.moq.cmsf.sap" event timeline type.
 * Examples: corrected the resolution of the "md" track in the simulcast example.
   Added examples for low-latency per-Object stream mapping with multi-variant
   switching, a SAP Type timeline catalog, and inband event messages. Corrected IDs
