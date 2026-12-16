@@ -1348,9 +1348,10 @@ RFC Editor's Note: Please remove this section prior to publication of a final ve
 * Added rules for using multi-variant track switching with "cmaf" tracks.
 * Added the "emsg" track field, which signals the Event Message boxes that a track
   may carry.
-* SAP Type timeline: the time value is now T_SAP, expressed as the floor in
-  milliseconds. Added catalog requirements and update rules. Corrected the example
-  so that its mid-Group join point is an IDR picture (SAP type 2).
+* SAP Type timeline: the time value is now T_SAP for SAP types 1–3, or the earliest
+  presentation time of samples for SAP type 0, expressed as the floor in milliseconds.
+  Added catalog requirements and update rules. Corrected the example so that its mid-Group
+  join point is an IDR picture (SAP type 2).
 * Added a section on URL usage for CMSF catalogs.
 * Content protection:
   * Defined how contentProtectionRefIDs relates to the MSF encryptionScheme field.
