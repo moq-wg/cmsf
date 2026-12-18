@@ -34,6 +34,7 @@ normative:
   MoQTransport: I-D.draft-ietf-moq-transport-23
   MSF:  I-D.draft-ietf-moq-msf-02
   LOC: I-D.draft-ietf-moq-loc-05
+  LOCMAF: I-D.draft-einarsson-moq-locmaf-02
   CMAF:
     author:
       - name: International Organization for Standardization
@@ -129,7 +130,13 @@ following places:
 * The absence of the encryptionScheme field does not by itself indicate that the
   track is unencrypted (see {{msfencryption}}).
 
-# CMAF Packaging
+# Packaging of CMAF-compliant content {#cmafpackaging}
+
+This section specifies how CMAF-compliant content is carried over MOQT and signaled
+in the catalog. The rules defined below apply to both packaging types registered in
+{{catalogdescription}}. The two differ only in how each Object payload is encoded,
+and in that "locmaf" tracks always use the "group" stream mapping (see
+{{locmafpackaging}}).
 
 ## Initialization headers {#initheaders}
 A CMAF header is a sequence of CMAF constrained ISO BMFF boxes that do not reference any
@@ -257,15 +264,20 @@ following clarifications:
   Object in the 50 fps track and one frame per Object in the 25 fps track, so that
   every Object holds 40 ms of media.
 
-## Catalog description
+## Catalog description {#catalogdescription}
 
-### CMAF packaging type
-This specification extends the allowed packaging values defined in [MSF]
-to include one new entry, as defined in Table 1 below:
+This specification defines two packaging types for CMAF-compliant content, both
+registered as "packaging" values extending those defined in [MSF]: "cmaf"
+({{cmafpackagingtype}}) for native CMAF chunks, and "locmaf" ({{locmafpackaging}})
+for a compact encoding of the same content.
+
+### CMAF packaging type {#cmafpackagingtype}
+The "cmaf" packaging value is registered in {{tab-cmaf-packaging}}:
 
 | Name              |   Value         |      Reference        |
 |:==================|:================|:======================|
 | CMAF              | cmaf            | This RFC              |
+{: #tab-cmaf-packaging title="CMAF packaging value"}
 
 Every Track entry in a CMSF catalog carrying CMAF-packaged media data MUST declare a
 "packaging" type value of "cmaf".
@@ -305,13 +317,71 @@ MUST be present, carrying the streamMapping key, when the streamMapping value is
 
 Subscribers MUST ignore any other key, as required by [MSF] Section 5.2.5.
 
+### LOCMAF packaging {#locmafpackaging}
+LOCMAF [LOCMAF] is a compact packaging of CMAF-compliant media for MOQT. A LOCMAF
+Object carries the same media samples as the equivalent CMAF Chunk, but encodes the
+Movie Fragment Box (moof) header as a set of tagged, delta-coded fields. This lets a
+receiver either reconstruct the original CMAF Chunk for playback via Media Source
+Extensions, or extract the elementary samples directly for playback via WebCodecs.
+The Object encoding, the canonical CMAF reconstruction, and the initialization
+requirements are specified in [LOCMAF]; this document registers the packaging value
+and states how the rules of {{cmafpackaging}} apply to it.
+
+Apart from the encoding of the Object payload and the stream mapping, a LOCMAF track
+reuses the packaging defined in {{cmafpackaging}} unchanged. In particular:
+
+* the switching-set, Object, and Group packaging requirements defined above apply
+  to each LOCMAF Object as the CMAF Chunk it reconstructs to;
+* the CMAF header is carried in the catalog exactly as for CMAF tracks, as an
+  initDataList entry referenced from the track by "initRef" (see {{initheaders}});
+  a "cmaf" track and a "locmaf" track wrapping the same source MAY reference the
+  same initDataList entry;
+* content protection is signaled exactly as for CMAF tracks, via the root-level
+  "contentProtections" array referenced by "contentProtectionRefIDs"
+  (see {{contentprotection}}); and
+* a "locmaf" track MAY carry any track field that a "cmaf" track may carry, with
+  the same meaning, and the requirements that this document places on "cmaf"
+  tracks apply to "locmaf" tracks too. This includes the required fields per role
+  ({{requiredfields}}), multi-variant track switching ({{mvfts}}), where
+  keyframeSpacing counts LOCMAF Objects, the relationship to the MSF encryption
+  fields ({{msfencryption}}), and the emsg field ({{emsgfield}}).
+
+Stream mapping is the exception. No streamMapping key is defined for the "locmaf"
+packaging value. A LOCMAF Object can be coded as a delta against the Objects before
+it in its Group, so a "locmaf" track always sends all Objects of a Group in a single
+MOQT Subgroup, as the "group" mapping does ({{streammapping}}). Since all tracks that
+share an altGroup value use the same streamMapping value, a "locmaf" track can share
+an altGroup value only with "cmaf" tracks that use the "group" mapping.
+
+The "locmaf" packaging value is registered in {{tab-locmaf-packaging}}:
+
+| Name              |   Value         |      Reference        |
+|:==================|:================|:======================|
+| LOCMAF            | locmaf          | [LOCMAF]              |
+{: #tab-locmaf-packaging title="LOCMAF packaging value"}
+
+Every Track entry in a CMSF catalog carrying LOCMAF-packaged media data MUST declare
+a "packaging" type value of "locmaf".
+
+The LOCMAF Object encoding is versioned independently of the CMSF catalog "version".
+A "locmaf" track MUST carry the "packagingMetadata" field defined in [MSF], with a
+"version" key holding the track's LOCMAF packaging version. For example, a track
+using LOCMAF version 0.4 carries a "packagingMetadata" value of "version=0.4". The
+"version" key, any further keys for the "locmaf" packaging value, and how a
+subscriber handles a version it does not support are defined in [LOCMAF].
+
+See {{cmaf-locmaf-example}} for a catalog example that offers the same source
+under both "cmaf" and "locmaf" packaging, sharing initialization data.
+
 ### Max SAP starting types
-This specification adds two track-level catalog fields, as defined in Table 2 below:
+This specification adds two track-level catalog fields, as defined in
+{{tab-sap-fields}}:
 
 | Field                       |  Name                  |           Definition      |
 |:============================|:=======================|:==========================|
 | Max Group SAP starting type | maxGrpSapStartingType  | {{maxgrpsapstartingtype}} |
 | Max Object SAP starting type| maxObjSapStartingType  | {{maxobjsapstartingtype}} |
+{: #tab-sap-fields title="CMAF SAP starting-type fields"}
 
 #### Max Group SAP starting type {#maxgrpsapstartingtype}
 Location: T    Required: Optional   JSON Type: Number
@@ -326,12 +396,13 @@ A number indicating the maximum SAP type the MOQT Objects in the track start wit
 ### Inband event messages {#emsg}
 CMAF fragments may carry Event Message boxes (emsg) [CMAF], which convey timed metadata
 such as ad insertion cues or ID3 tags in-band with the media. This specification adds one
-track-level catalog field, as defined in Table 3 below, that tells a subscriber about event
-messages a track may carry:
+track-level catalog field, as defined in {{tab-emsg-field}}, that tells a subscriber
+about event messages a track may carry:
 
 | Field                  |  Name       |           Definition      |
 |:=======================|:============|:==========================|
 | Inband event messages  | emsg        | {{emsgfield}}             |
+{: #tab-emsg-field title="Inband event messages field"}
 
 #### Inband event messages {#emsgfield}
 Location: T    Required: Optional   JSON Type: Array
@@ -351,7 +422,8 @@ value:
 
 The following rules apply:
 
-* The emsg field MUST NOT be present on a track whose packaging value is not "cmaf".
+* The emsg field MUST NOT be present on a track whose packaging value is neither
+  "cmaf" nor "locmaf".
 * If present, the array MUST contain at least one entry. Two entries MUST NOT have the
   same schemeIdUri and value. An entry without a value already covers every value of its
   scheme, so it MUST NOT be combined with another entry that has the same schemeIdUri.
@@ -1240,6 +1312,68 @@ emsg field.
 }
 ~~~
 
+## CMAF and LOCMAF variants sharing initialization data {#cmaf-locmaf-example}
+
+This example shows a catalog that offers the same English AAC 96kbps audio
+media with both "cmaf" and "locmaf" low-latency packaging for 1s groups.
+They both refer to the same initDataList entry ("init-audio") and declare
+the same language.
+
+When packaging each audio frame as a CMAF chunk, there is a packaging
+overhead of ~40kbps for "cmaf" packaging, but only ~1kbps for "locmaf".
+The "audio-locmaf" track therefore announces a bitrate of 97kbps compared
+to 136kbps for "audio-cmaf". The "locmaf" track additionally carries its
+LOCMAF packaging version in the "packagingMetadata" field.
+
+A subscriber selects whichever packaging it supports.
+
+~~~json
+{
+  "version": "draft-02",
+  "generatedAt": 1746104606044,
+  "tracks": [
+    {
+      "name": "audio-cmaf",
+      "renderGroup": 1,
+      "packaging": "cmaf",
+      "isLive": true,
+      "targetLatency": 200,
+      "initRef": "init-audio",
+      "role": "audio",
+      "codec": "mp4a.40.2",
+      "samplerate": 48000,
+      "channelConfig": "2",
+      "lang": "en",
+      "bitrate": 136000,
+      "altGroup": 1
+    },
+    {
+      "name": "audio-locmaf",
+      "renderGroup": 1,
+      "packaging": "locmaf",
+      "packagingMetadata": "version=0.4",
+      "isLive": true,
+      "targetLatency": 200,
+      "initRef": "init-audio",
+      "role": "audio",
+      "codec": "mp4a.40.2",
+      "samplerate": 48000,
+      "channelConfig": "2",
+      "lang": "en",
+      "bitrate": 97000,
+      "altGroup": 1
+    }
+  ],
+  "initDataList": [
+    {
+      "id": "init-audio",
+      "type": "inline",
+      "data": "AAAAHGZ0eXBjbWYyAAAAAGNtZjJpc282bXA0MQ..."
+    }
+  ]
+}
+~~~
+
 
 # Conventions and Definitions
 
@@ -1318,9 +1452,10 @@ Expert Review policy [RFC8126]:
 * Specification: This document, {{saptypetimeline}}
 
 [MSF] does not establish a registry of packaging values or of packagingMetadata
-keys. The "cmaf" packaging value and the "streamMapping" packagingMetadata key for
-that packaging value are defined directly by this document, and require no IANA
-action. This document defines no new MSF Property Types.
+keys. The "cmaf" and "locmaf" packaging values, and the "streamMapping"
+packagingMetadata key for "cmaf", are defined directly by this document, and require
+no IANA action. The "version" packagingMetadata key for "locmaf" is defined by
+[LOCMAF]. This document defines no new MSF Property Types.
 
 
 --- back
@@ -1329,6 +1464,14 @@ action. This document defines no new MSF Property Types.
 {:numbered="false"}
 
 RFC Editor's Note: Please remove this section prior to publication of a final version of this document.
+
+## Since draft-ietf-moq-cmsf-02
+{:numbered="false"}
+
+* Registered the "locmaf" packaging value, which references [LOCMAF] for the Object
+  encoding. A "locmaf" track follows the rules for "cmaf" tracks and may carry the
+  same track fields, but always uses the "group" stream mapping. Added a catalog
+  example with "cmaf" and "locmaf" tracks sharing initialization data.
 
 ## Since draft-ietf-moq-cmsf-01
 {:numbered="false"}
