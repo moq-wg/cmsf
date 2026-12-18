@@ -133,9 +133,10 @@ following places:
 # Packaging of CMAF-compliant content {#cmafpackaging}
 
 This section specifies how CMAF-compliant content is carried over MOQT and signaled
-in the catalog. The initialization, switching, and Object and Group packaging rules
-defined below apply to both packaging types registered in {{catalogdescription}},
-which differ only in how each Object payload is encoded.
+in the catalog. The rules defined below apply to both packaging types registered in
+{{catalogdescription}}. The two differ only in how each Object payload is encoded,
+and in that "locmaf" tracks always use the "group" stream mapping (see
+{{locmafpackaging}}).
 
 ## Initialization headers {#initheaders}
 A CMAF header is a sequence of CMAF constrained ISO BMFF boxes that do not reference any
@@ -323,21 +324,34 @@ Movie Fragment Box (moof) header as a set of tagged, delta-coded fields. This le
 receiver either reconstruct the original CMAF Chunk for playback via Media Source
 Extensions, or extract the elementary samples directly for playback via WebCodecs.
 The Object encoding, the canonical CMAF reconstruction, and the initialization
-requirements are specified in [LOCMAF]; this document only registers the packaging
-value.
+requirements are specified in [LOCMAF]; this document registers the packaging value
+and states how the rules of {{cmafpackaging}} apply to it.
 
-Apart from the encoding of the Object payload, a LOCMAF track reuses the packaging
-defined in this section unchanged. In particular:
+Apart from the encoding of the Object payload and the stream mapping, a LOCMAF track
+reuses the packaging defined in {{cmafpackaging}} unchanged. In particular:
 
-* the switching-set, Group, and Object packaging requirements defined above apply
+* the switching-set, Object, and Group packaging requirements defined above apply
   to each LOCMAF Object as the CMAF Chunk it reconstructs to;
 * the CMAF header is carried in the catalog exactly as for CMAF tracks, as an
   initDataList entry referenced from the track by "initRef" (see {{initheaders}});
   a "cmaf" track and a "locmaf" track wrapping the same source MAY reference the
-  same initDataList entry; and
+  same initDataList entry;
 * content protection is signaled exactly as for CMAF tracks, via the root-level
   "contentProtections" array referenced by "contentProtectionRefIDs"
-  (see {{contentprotection}}).
+  (see {{contentprotection}}); and
+* a "locmaf" track MAY carry any track field that a "cmaf" track may carry, with
+  the same meaning, and the requirements that this document places on "cmaf"
+  tracks apply to "locmaf" tracks too. This includes the required fields per role
+  ({{requiredfields}}), multi-variant track switching ({{mvfts}}), where
+  keyframeSpacing counts LOCMAF Objects, the relationship to the MSF encryption
+  fields ({{msfencryption}}), and the emsg field ({{emsgfield}}).
+
+Stream mapping is the exception. No streamMapping key is defined for the "locmaf"
+packaging value. A LOCMAF Object can be coded as a delta against the Objects before
+it in its Group, so a "locmaf" track always sends all Objects of a Group in a single
+MOQT Subgroup, as the "group" mapping does ({{streammapping}}). Since all tracks that
+share an altGroup value use the same streamMapping value, a "locmaf" track can share
+an altGroup value only with "cmaf" tracks that use the "group" mapping.
 
 The "locmaf" packaging value is registered in {{tab-locmaf-packaging}}:
 
@@ -382,12 +396,13 @@ A number indicating the maximum SAP type the MOQT Objects in the track start wit
 ### Inband event messages {#emsg}
 CMAF fragments may carry Event Message boxes (emsg) [CMAF], which convey timed metadata
 such as ad insertion cues or ID3 tags in-band with the media. This specification adds one
-track-level catalog field, as defined in Table 3 below, that tells a subscriber about event
-messages a track may carry:
+track-level catalog field, as defined in {{tab-emsg-field}}, that tells a subscriber
+about event messages a track may carry:
 
 | Field                  |  Name       |           Definition      |
 |:=======================|:============|:==========================|
 | Inband event messages  | emsg        | {{emsgfield}}             |
+{: #tab-emsg-field title="Inband event messages field"}
 
 #### Inband event messages {#emsgfield}
 Location: T    Required: Optional   JSON Type: Array
@@ -407,7 +422,8 @@ value:
 
 The following rules apply:
 
-* The emsg field MUST NOT be present on a track whose packaging value is not "cmaf".
+* The emsg field MUST NOT be present on a track whose packaging value is neither
+  "cmaf" nor "locmaf".
 * If present, the array MUST contain at least one entry. Two entries MUST NOT have the
   same schemeIdUri and value. An entry without a value already covers every value of its
   scheme, so it MUST NOT be combined with another entry that has the same schemeIdUri.
@@ -1436,9 +1452,10 @@ Expert Review policy [RFC8126]:
 * Specification: This document, {{saptypetimeline}}
 
 [MSF] does not establish a registry of packaging values or of packagingMetadata
-keys. The "cmaf" packaging value and the "streamMapping" packagingMetadata key for
-that packaging value are defined directly by this document, and require no IANA
-action. This document defines no new MSF Property Types.
+keys. The "cmaf" and "locmaf" packaging values, and the "streamMapping"
+packagingMetadata key for "cmaf", are defined directly by this document, and require
+no IANA action. The "version" packagingMetadata key for "locmaf" is defined by
+[LOCMAF]. This document defines no new MSF Property Types.
 
 
 --- back
@@ -1447,6 +1464,14 @@ action. This document defines no new MSF Property Types.
 {:numbered="false"}
 
 RFC Editor's Note: Please remove this section prior to publication of a final version of this document.
+
+## Since draft-ietf-moq-cmsf-02
+{:numbered="false"}
+
+* Registered the "locmaf" packaging value, which references [LOCMAF] for the Object
+  encoding. A "locmaf" track follows the rules for "cmaf" tracks and may carry the
+  same track fields, but always uses the "group" stream mapping. Added a catalog
+  example with "cmaf" and "locmaf" tracks sharing initialization data.
 
 ## Since draft-ietf-moq-cmsf-01
 {:numbered="false"}
